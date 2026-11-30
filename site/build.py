@@ -5,11 +5,12 @@
     python3 site/build.py --check       # report what would change, write nothing (exit 1 if stale)
     python3 site/build.py --sync-legal  # refresh the mirrored legal documents, then build
     python3 site/build.py --ping        # after a deploy: tell IndexNow the sitemap changed
+    python3 site/build.py --screens=DIR # import the Monitor screenshots from DIR, then build
 
-Articles come from content.ARTICLES and land under /blog/. Output lands in the repository root, which is what GitHub Pages serves. Source is this file plus
-site/content.py. Standard library only; PIL is used if present to draw the Open Graph images and
-icons, and pyjwt only when PLAY_SA_KEY points at a service-account key, to ask the Play Developer
-API for the current version. Neither is required for an ordinary build.
+Articles come from content.ARTICLES and land under /blog/. Output lands in the repository root,
+which is what GitHub Pages serves. Source is this file plus site/content.py. Standard library
+only; PIL is used if present to draw the Open Graph images and icons. It is not required for an
+ordinary build.
 """
 
 from __future__ import annotations
@@ -30,7 +31,6 @@ ROOT = Path(__file__).resolve().parent.parent
 CHECK = "--check" in sys.argv
 _changed: list[str] = []
 PAGES: list[dict] = []   # every indexable page, in the order it was built
-NAV: list[tuple[str, str]] = []  # derived from the pages that exist; see nav_page()
 
 
 def write(rel: str, text: str) -> None:
@@ -57,85 +57,6 @@ def e(s: str) -> str:
     return html.escape(s, quote=True)
 
 
-def nav_page(path: str, label: str) -> None:
-    """Register a page in the header nav. Only pages that are built get a link, so a later
-    pass adds navigation by adding a page, never by editing a list that can go stale.
-    Order comes from content.NAV_ORDER; anything not listed there goes to the end."""
-    if (path, label) not in NAV:
-        NAV.append((path, label))
-        order = {p: i for i, p in enumerate(C.NAV_ORDER)}
-        NAV.sort(key=lambda t: order.get(t[0], len(order)))
-
-
-# ==================================================================================================
-# Live values: the app version from the Play Developer API
-# ==================================================================================================
-
-def app_version() -> tuple[str, int, str]:
-    """(version name, version code, release date).
-
-    Refreshed from the Play Developer API when PLAY_SA_KEY names a service-account key. The key
-    is read only to sign a token and is never copied anywhere. The API carries no release date,
-    so the date comes from content.py; if the API reports a newer version code than the cached
-    one, the build date is used and a warning printed so content.py gets updated.
-    """
-    name, code, date = C.APP_VERSION_NAME, C.APP_VERSION_CODE, C.APP_RELEASE_DATE
-    key = os.environ.get("PLAY_SA_KEY")
-    if not key or not os.path.exists(key):
-        print(f"  app version: PLAY_SA_KEY not set, using cached {name} ({code})")
-        return name, code, date
-    try:
-        import time
-        import urllib.parse
-        import urllib.request
-
-        import jwt  # pyjwt
-
-        sa = json.load(open(key))
-        now = int(time.time())
-        assertion = jwt.encode(
-            {"iss": sa["client_email"],
-             "scope": "https://www.googleapis.com/auth/androidpublisher",
-             "aud": "https://oauth2.googleapis.com/token", "iat": now, "exp": now + 600},
-            sa["private_key"], algorithm="RS256")
-        body = urllib.parse.urlencode({
-            "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
-            "assertion": assertion}).encode()
-        tok = json.load(urllib.request.urlopen(urllib.request.Request(
-            "https://oauth2.googleapis.com/token", data=body), timeout=30))["access_token"]
-        base = ("https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"
-                f"{C.PACKAGE}")
-        hdr = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
-        edit = json.load(urllib.request.urlopen(urllib.request.Request(
-            f"{base}/edits", data=b"{}", headers=hdr, method="POST"), timeout=30))
-        try:
-            track = json.load(urllib.request.urlopen(urllib.request.Request(
-                f"{base}/edits/{edit['id']}/tracks/production", headers=hdr), timeout=30))
-        finally:
-            urllib.request.urlopen(urllib.request.Request(
-                f"{base}/edits/{edit['id']}", headers=hdr, method="DELETE"), timeout=30)
-        live = [r for r in track.get("releases", []) if r.get("status") == "completed"]
-        if not live:
-            print("  app version: no completed production release, using cached values")
-            return name, code, date
-        rel = live[0]
-        api_code = int(max(rel["versionCodes"], key=int))
-        api_name = rel.get("name", "").split(" ")[-1].strip("()") or name
-        if api_code != code:
-            date = datetime.date.today().isoformat()
-            print(f"  app version: API reports {api_name} ({api_code}); cached content.py has "
-                  f"{name} ({code}). Using today as the release date — update content.py.")
-        else:
-            print(f"  app version: {api_name} ({api_code}) confirmed by the Play API")
-        return api_name, api_code, date
-    except Exception as ex:  # a build must never fail because Google was slow
-        print(f"  app version: API unavailable ({ex.__class__.__name__}), using cached {name}")
-        return name, code, date
-
-
-VERSION_NAME, VERSION_CODE, RELEASE_DATE = C.APP_VERSION_NAME, C.APP_VERSION_CODE, C.APP_RELEASE_DATE
-
-
 # ==================================================================================================
 # Layout
 # ==================================================================================================
@@ -159,24 +80,8 @@ def ld_website() -> dict:
         "@type": "WebSite",
         "@id": f"{C.SITE}/#website",
         "url": C.SITE + "/",
-        "name": f"{C.NAME} VPN",
-        "publisher": {"@id": f"{C.SITE}/#organization"},
-    }
-
-
-def ld_app() -> dict:
-    return {
-        "@context": "https://schema.org",
-        "@type": "MobileApplication",
         "name": C.NAME,
-        "operatingSystem": "Android",
-        "applicationCategory": "SecurityApplication",
-        "softwareVersion": VERSION_NAME,
-        "installUrl": C.PLAY,
-        "url": C.SITE + "/",
-        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-        "author": {"@id": f"{C.SITE}/#organization"},
-        "image": f"{C.SITE}/assets/img/icon-512.png",
+        "publisher": {"@id": f"{C.SITE}/#organization"},
     }
 
 
@@ -205,14 +110,14 @@ def ld_article(path: str, A: dict, modified: str) -> dict:
     }
 
 
-def ld_faq() -> dict:
+def ld_faq(items: list[tuple[str, str]]) -> dict:
     return {
         "@context": "https://schema.org",
         "@type": "FAQPage",
         "mainEntity": [
             {"@type": "Question", "name": q,
              "acceptedAnswer": {"@type": "Answer", "text": a}}
-            for q, a in C.FAQ_ITEMS],
+            for q, a in items],
     }
 
 
@@ -237,7 +142,7 @@ def layout(*, path: str, title: str, description: str, body: str,
     nav_links = "".join(
         '<a href="{}"{}>{}</a>'.format(
             e(u), ' aria-current="page"' if u == nav_current else "", e(t))
-        for u, t in NAV)
+        for u, t in C.NAV)
     verify = (f'<meta name="google-site-verification" content="{e(C.SEARCH_CONSOLE_META_CONTENT)}">\n'
               if C.SEARCH_CONSOLE_META_CONTENT else "")
     if in_sitemap:
@@ -260,7 +165,7 @@ def layout(*, path: str, title: str, description: str, body: str,
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="{og_type}">
-<meta property="og:site_name" content="{e(C.NAME)} VPN">
+<meta property="og:site_name" content="{e(C.NAME)}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(description)}">
 <meta property="og:url" content="{e(canon)}">
@@ -285,7 +190,7 @@ def layout(*, path: str, title: str, description: str, body: str,
       <span>{e(C.NAME)}</span>
     </a>
     <nav class="site-nav" aria-label="Main">{nav_links}</nav>
-    <a class="btn btn-primary btn-sm" href="{C.PLAY}">Get the app</a>
+    <a class="btn btn-ghost btn-sm" href="/#soon">Coming soon</a>
   </div>
 </header>
 <main id="main">
@@ -294,32 +199,29 @@ def layout(*, path: str, title: str, description: str, body: str,
 <footer class="site-foot">
   <div class="foot-grid">
     <div>
-      <p class="foot-brand">{e(C.NAME)}</p>
-      <p class="foot-note">Free WireGuard® VPN for Android. No account, timed sessions,
-      one server in New York, and a plain statement of what we keep.</p>
-      <a class="badge-link" href="{C.PLAY}"><img src="/assets/img/google-play-badge.png"
-        alt="Get it on Google Play" width="162" height="63"></a>
+      <p class="foot-brand">{e(C.MONITOR)}</p>
+      <p class="foot-note">{e(C.MONITOR_SHORT)} For Android. {e(C.AVAILABILITY)}.</p>
     </div>
     <div>
-      <p class="foot-h">Product</p>
+      <p class="foot-h">NetCloak Monitor</p>
       <a href="/">Home</a>
-      <a href="/download/">Download</a>
-      <a href="/how-it-works/">How it works</a>
-      <a href="/no-account/">No account</a>
+      <a href="/#how">How it works</a>
+      <a href="/#screens">Screens</a>
+      <a href="/#questions">Questions</a>
       <a href="/blog/">Blog</a>
-      <a href="{C.PLAY}">Google Play listing</a>
     </div>
     <div>
-      <p class="foot-h">Legal</p>
-      <a href="/privacy/">Privacy Policy</a>
-      <a href="/terms/">Terms of Use</a>
+      <p class="foot-h">NetCloak VPN</p>
+      <a href="{C.VPN_PATH}">Closing notice</a>
+      <a href="/vpn/transparency/">What the server keeps</a>
+      <a href="/privacy/">VPN Privacy Policy</a>
+      <a href="/terms/">VPN Terms of Use</a>
       <a href="{C.LEGAL_HUB}">Version history</a>
     </div>
     <div>
       <p class="foot-h">Company</p>
       <a href="/about/">About</a>
       <a href="/support/">Support</a>
-      <a href="/transparency/">Transparency</a>
       <a href="mailto:{C.ORG['email']}">{C.ORG['email']}</a>
     </div>
   </div>
@@ -359,9 +261,9 @@ CSS = """/* Generated by site/build.py — do not edit. */
 @media (prefers-color-scheme:light){
   :root:not([data-theme="dark"]){
     --ground:#F4F7F4; --raised:#FFFFFF; --sunken:#E9EFEA;
-    --ink:#0E1512; --ink-2:#3E4944; --ink-3:#6F7B74;
+    --ink:#0E1512; --ink-2:#3E4944; --ink-3:#5E6A63;
     --line:rgba(14,21,18,.12); --line-strong:rgba(14,21,18,.22);
-    --accent:#128A45; --accent-ink:#0E6E37; --accent-soft:#DDF3E5;
+    --accent:#117F40; --accent-ink:#0E6E37; --accent-soft:#DDF3E5;
     --on-accent:#FFFFFF;
     --marathon:#2F6FC4; --balanced:#7E43A8; --sprint:#C77A0C;
     color-scheme:light;
@@ -369,16 +271,16 @@ CSS = """/* Generated by site/build.py — do not edit. */
 }
 :root[data-theme="light"]{
   --ground:#F4F7F4; --raised:#FFFFFF; --sunken:#E9EFEA;
-  --ink:#0E1512; --ink-2:#3E4944; --ink-3:#6F7B74;
+  --ink:#0E1512; --ink-2:#3E4944; --ink-3:#5E6A63;
   --line:rgba(14,21,18,.12); --line-strong:rgba(14,21,18,.22);
-  --accent:#128A45; --accent-ink:#0E6E37; --accent-soft:#DDF3E5;
+  --accent:#117F40; --accent-ink:#0E6E37; --accent-soft:#DDF3E5;
   --on-accent:#FFFFFF;
   --marathon:#2F6FC4; --balanced:#7E43A8; --sprint:#C77A0C;
   color-scheme:light;
 }
 
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.6 var(--sans);
   padding-inline:var(--pad);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
@@ -401,11 +303,11 @@ p{margin:0}
 /* header */
 .site-head{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--ground) 86%,transparent);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad)}
-.bar{max-width:var(--wrap);margin-inline:auto;height:64px;display:flex;align-items:center;gap:20px}
+.bar{max-width:var(--wrap);margin-inline:auto;min-height:64px;display:flex;flex-wrap:wrap;align-items:center;gap:0 20px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:17px;letter-spacing:-.01em}
 .brand img{border-radius:8px}
 .site-nav{display:flex;gap:18px;margin-left:auto;font-size:15px}
-.site-nav a{color:var(--ink-2);text-decoration:none}
+.site-nav a{color:var(--ink-2);text-decoration:none;padding-block:6px;transition:color .18s var(--ease)}
 .site-nav a:hover,.site-nav a[aria-current]{color:var(--ink)}
 
 /* buttons */
@@ -413,7 +315,8 @@ p{margin:0}
 .btn-primary{background:var(--accent);color:var(--on-accent)}
 .btn-primary:hover{transform:translateY(-1px)}
 .btn-ghost{border:1px solid var(--line-strong);color:var(--ink)}
-.btn-sm{padding:8px 13px;font-size:14px;flex-shrink:0}
+.btn-ghost:hover{border-color:var(--accent);transform:translateY(-1px)}
+.btn-sm{padding:8px 13px;min-height:40px;font-size:14px;flex-shrink:0}
 .badge-link{display:inline-block;line-height:0}
 
 /* sections */
@@ -490,6 +393,7 @@ section:last-of-type{border-bottom:0}
 .crumbs a{color:var(--ink-3);text-decoration:none}
 .crumbs a:hover{color:var(--ink);text-decoration:underline}
 .page-hero{padding-block:48px 8px;border-bottom:0}
+.page-hero .lede{margin-top:14px}
 .prose h2{margin-top:44px}
 .prose h2:first-child{margin-top:0}
 .prose p{color:var(--ink-2);margin-top:14px}
@@ -522,21 +426,54 @@ section:last-of-type{border-bottom:0}
 .post p{color:var(--ink-2);font-size:15px}
 .post .byline{margin-top:0}
 
+/* NetCloak Monitor */
+.notice-bar{max-width:var(--wrap);margin:18px auto 0;padding:10px 16px;border:1px solid var(--line-strong);border-radius:10px;background:var(--raised);font-size:14px;color:var(--ink-2)}
+.notice-bar.inline{margin:0 0 22px;display:inline-block}
+.soon{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;padding:8px 14px;border-radius:999px;background:var(--accent-soft);color:var(--ink);font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.soon::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.hero .body{margin-top:14px;color:var(--ink-2);max-width:var(--measure)}
+.fig{margin:0;display:grid;gap:10px;justify-items:center;text-align:center;align-content:start}
+.fig figcaption{font-size:13px;color:var(--ink-3);max-width:30ch}
+.shot{display:block;width:100%;max-width:300px;height:auto;border-radius:20px;border:1px solid var(--line-strong);box-shadow:0 24px 60px -30px rgba(0,0,0,.6);background:#fbf8ff}
+.steps{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.step{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:10px;align-content:start}
+.step .n{font:500 13px/1 var(--mono);color:var(--accent-ink);letter-spacing:.08em}
+.step p{color:var(--ink-2);font-size:15px}
+.shots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;margin-top:28px}
+.shots-note{margin-top:14px;font-size:14px;color:var(--ink-3);max-width:var(--measure)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.ticks{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:12px;color:var(--ink-2);max-width:var(--measure)}
+.ticks li{padding-left:22px;position:relative}
+.ticks li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;border-radius:2px;background:var(--accent)}
+.ticks strong{color:var(--ink);font-weight:600}
+.closing{margin-top:32px;max-width:var(--measure);border:1px solid var(--line-strong);border-radius:12px;padding:16px 20px;background:var(--raised)}
+.closing p,.prose .closing p{color:var(--ink-2);margin:0}
+.closing .eyebrow,.prose .closing .eyebrow{margin:0 0 8px;color:var(--accent-ink)}
+.closing strong{color:var(--ink)}
+.tbd{display:inline-block;border:1px dashed var(--sprint);color:var(--ink);padding:1px 8px;border-radius:6px;font:500 13px/1.6 var(--mono)}
+
 /* footer */
 .site-foot{max-width:var(--wrap);margin:24px auto 0;padding-block:40px 32px;border-top:1px solid var(--line)}
 .foot-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:28px}
-.foot-grid a{display:block;color:var(--ink-2);text-decoration:none;font-size:15px;margin-top:8px}
+.foot-grid a{display:block;color:var(--ink-2);text-decoration:none;font-size:15px;margin-top:6px;padding-block:3px;transition:color .18s var(--ease)}
 .foot-grid a:hover{color:var(--ink);text-decoration:underline}
 .foot-brand{font-weight:600;font-size:17px}
 .foot-note{color:var(--ink-2);font-size:14px;margin:8px 0 14px;max-width:38ch}
 .foot-h{font:500 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .fineprint{margin-top:32px;font-size:12px;color:var(--ink-3);max-width:80ch;line-height:1.6}
 
+@media (max-width:1000px){
+  .shots{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 @media (max-width:820px){
   .hero{grid-template-columns:1fr;gap:28px}
+  .two-col{grid-template-columns:1fr}
+  .shots{grid-template-columns:repeat(2,minmax(0,1fr))}
   .crumbs{margin-bottom:-26px}
   .foot-grid{grid-template-columns:1fr 1fr}
-  .site-nav{display:none}
+  html{scroll-padding-top:116px}
+  .site-nav{order:3;width:100%;margin:0 0 8px;gap:20px;overflow-x:auto;font-size:14px;white-space:nowrap}
+  .brand{margin-right:auto}
 }
 @media (max-width:480px){
   .foot-grid{grid-template-columns:1fr}
@@ -547,166 +484,152 @@ section:last-of-type{border-bottom:0}
 }
 """
 
-# The card counts down from 40:00 once the page is visible and stops at 39:00, so it reads as a
-# clock and never as a broken one. Nothing runs under reduced motion; the page shows 40:00 at rest.
-COUNTDOWN_JS = """<script>
-(function(){
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  var t=document.getElementById("t"),b=document.getElementById("b"),s=2400,end=2340,id;
-  function tick(){
-    if(document.hidden)return;
-    s-=1;
-    t.textContent=(""+Math.floor(s/60)).padStart(2,"0")+":"+(""+s%60).padStart(2,"0");
-    b.style.width=(s/2400*100)+"%";
-    if(s<=end)clearInterval(id);
-  }
-  id=setInterval(tick,1000);
-})();
-</script>"""
-
-
-# ==================================================================================================
-# Pages
-# ==================================================================================================
-
-def session_card() -> str:
-    tiles = "".join(
-        f'<div class="mode {k}{" on" if k == C.DEFAULT_MODE else ""}"><b>{e(n)}</b>'
-        f'<span>{m} min · {x}</span></div>'
-        for k, n, m, x, _ in C.MODES)
-    return f"""<div class="card" role="img" aria-label="The app's session card: protected, New York, 40 minutes left in Balanced mode">
-  <div class="st"><span>Protected</span><b>New York, US</b></div>
-  <div class="time" id="t">40:00</div>
-  <div class="bar"><i id="b"></i></div>
-  <div class="modes">{tiles}</div>
-</div>"""
+def shot(stem: str, alt: str, eager: bool = False) -> str:
+    load = ' fetchpriority="high"' if eager else ' loading="lazy" decoding="async"'
+    return (f'<img class="shot" src="/assets/img/monitor/{stem}.webp" alt="{e(alt)}" '
+            f'width="{SHOT_W}" height="{SHOT_H}"{load}>')
 
 
 def build_home() -> None:
-    H = C.HERO
-    tiles = "".join(
-        f'<div class="tile {k}"><span class="x">{e(n)}</span>'
-        f'<span class="n">{m}<small>min</small></span><span class="x">{x} speed</span>'
-        f'<p>{e(u)}</p></div>'
-        for k, n, m, x, u in C.MODES)
-    protects = "".join(
-        f"<div class=\"panel\"><h3>{e(h)}</h3><p>{e(p)}</p></div>"
-        for h, p in C.PROTECTS["items"])
+    H = C.HOME
+    S = C.SCREENS
+    hero_stem, _, hero_alt = S["items"][0]
+    steps = "".join(
+        f'<li class="step"><span class="n">{i:02d}</span><h3>{e(h)}</h3><p>{e(p)}</p></li>'
+        for i, (h, p) in enumerate(C.HOW["steps"], 1))
+    shots = "".join(
+        f'<figure class="fig">{shot(stem, alt)}<figcaption>{e(cap)}</figcaption></figure>'
+        for stem, cap, alt in S["items"])
+    reads = "".join(
+        f'<div class="panel"><h3>{e(h)}</h3><p>{e(p)}</p></div>' for h, p in C.READS["items"])
+    not_do = "".join(f"<li>{i}</li>" for i in C.NOT_DO["items"])
+    keeps = "".join(f"<li>{e(i)}</li>" for i in C.KEEPS["items"])
     faq = "".join(
-        f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>"
-        for q, a in C.HOME_FAQ)
+        f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in C.MONITOR_FAQ)
     body = f"""
+<p class="notice-bar">{e(C.VPN_NOTICE[0])} <a href="{C.VPN_PATH}">{e(C.VPN_NOTICE[1])}</a>.</p>
+
 <section class="hero">
   <div>
-    <p class="eyebrow">{e(H['eyebrow'])}</p>
+    <p class="soon">{e(H['eyebrow'])}</p>
     <h1>{e(H['h1'])}</h1>
     <p class="lede sub">{e(H['sub'])}</p>
+    <p class="body">{e(H['body'])}</p>
     <div class="actions">
-      <a class="btn btn-primary" href="{C.PLAY}">{e(H['cta'])}</a>
+      <a class="btn btn-primary" href="#how">How it works</a>
+      <a class="btn btn-ghost" href="#screens">See the screens</a>
     </div>
-    <p class="small">{e(H['small'])}<a href="/transparency/">{e(H['small_link'])}</a>.</p>
+    <p class="small">{e(C.MONITOR_PLAY_TITLE)} · Android · {e(H['status'])}</p>
   </div>
-  {session_card()}
+  <figure class="fig">{shot(hero_stem, hero_alt, eager=True)}<figcaption>Illustration with sample data.</figcaption></figure>
 </section>
 
-<section id="no-account">
-  <p class="eyebrow">{e(C.NO_ACCOUNT['eyebrow'])}</p>
-  <h2>{e(C.NO_ACCOUNT['h2'])}</h2>
-  <div class="stack"><p>{e(C.NO_ACCOUNT['p'])}</p>
-  <p>More on the <a href="/no-account/">no-account page</a>.</p></div>
+<section id="how">
+  <p class="eyebrow">{e(C.HOW['eyebrow'])}</p>
+  <h2>{e(C.HOW['h2'])}</h2>
+  <ol class="steps">{steps}</ol>
 </section>
 
-<section id="sessions">
-  <p class="eyebrow">{e(C.SESSIONS['eyebrow'])}</p>
-  <h2>{e(C.SESSIONS['h2'])}</h2>
-  <p class="lede">{e(C.SESSIONS['lede'])}</p>
-  <div class="tiles">{tiles}</div>
-  <div class="stack"><p>{e(C.SESSIONS['extend'])}</p><p>{e(C.SESSIONS['ads'])}</p>
-  <p>Every reason a session can end early is on the <a href="/how-it-works/">how it works page</a>.</p></div>
+<section id="screens">
+  <p class="eyebrow">{e(S['eyebrow'])}</p>
+  <h2>{e(S['h2'])}</h2>
+  <p class="shots-note">{e(S['note'])}</p>
+  <div class="shots">{shots}</div>
 </section>
 
-<section id="protects">
-  <p class="eyebrow">{e(C.PROTECTS['eyebrow'])}</p>
-  <h2>{e(C.PROTECTS['h2'])}</h2>
-  <div class="grid three">{protects}</div>
+<section id="reads">
+  <p class="eyebrow">{e(C.READS['eyebrow'])}</p>
+  <h2>{e(C.READS['h2'])}</h2>
+  <div class="grid three">{reads}</div>
 </section>
 
-<section id="keep">
-  <p class="eyebrow">{e(C.KEEP['eyebrow'])}</p>
-  <h2>{e(C.KEEP['h2'])}</h2>
-  <p class="keep">{e(C.TRANSPARENCY)}</p>
-  <p class="after">{e(C.KEEP['after'])}<a href="{C.PRIVACY_URL}">{e(C.KEEP['after_link'])}</a>{e(C.KEEP['after_tail'])}</p>
-</section>
-
-<section id="wireguard">
-  <p class="eyebrow">{e(C.WIREGUARD['eyebrow'])}</p>
-  <h2>{e(C.WIREGUARD['h2'])}</h2>
-  <div class="stack">
-    <p>{e(C.WIREGUARD['p1'])}</p>
-    <p>{e(C.WIREGUARD['p2'])}</p>
-    <p>More on our <a href="/wireguard/">WireGuard page</a>, or at the <a href="{C.WIREGUARD_URL}">{e(C.WIREGUARD['link_text'])}</a>.</p>
+<section id="facts">
+  <div class="two-col">
+    <div>
+      <p class="eyebrow">{e(C.NOT_DO['eyebrow'])}</p>
+      <h2>{e(C.NOT_DO['h2'])}</h2>
+      <ul class="ticks">{not_do}</ul>
+    </div>
+    <div>
+      <p class="eyebrow">{e(C.KEEPS['eyebrow'])}</p>
+      <h2>{e(C.KEEPS['h2'])}</h2>
+      <ul class="ticks">{keeps}</ul>
+    </div>
   </div>
 </section>
 
-<section id="faq">
+<section id="questions">
   <p class="eyebrow">Questions</p>
   <h2>Asked plainly, answered plainly.</h2>
   <div class="faq">{faq}</div>
-  <p class="after">Eleven more on the <a href="/faq/">questions page</a>.</p>
 </section>
 
-<section id="install">
-  <p class="eyebrow">{e(C.INSTALL['eyebrow'])}</p>
-  <h2>{e(C.INSTALL['h2'])}</h2>
-  <div class="install">
-    <a class="badge-link" href="{C.PLAY}"><img src="/assets/img/google-play-badge.png" alt="Get it on Google Play" width="194" height="75"></a>
-    <p>{e(C.INSTALL['p'])}</p>
+<section id="soon">
+  <p class="eyebrow">Availability</p>
+  <h2>{e(C.AVAILABILITY)}.</h2>
+  <div class="stack">
+    <p>{e(H['status'])}</p>
+    <p>Questions until then: <a href="mailto:{C.ORG['email']}">{C.ORG['email']}</a>.</p>
   </div>
+  <div class="closing"><p>Using NetCloak VPN? It closes in {e(C.VPN_CLOSES)}. The
+  <a href="{C.VPN_PATH}">closing notice</a> covers what happens until then, your data, and support.</p></div>
 </section>
 """
     write("index.html", layout(
         path="/", title=C.HOME_TITLE, description=C.HOME_DESC, body=body,
-        ld=[ld_app()], og="og-home.png", nav_current="/",
-        extra_head="", ) .replace("</body>", COUNTDOWN_JS + "\n</body>"))
+        ld=[ld_faq(C.MONITOR_FAQ)], og="og-home.png", nav_current="/"))
 
 
-def build_download() -> None:
-    D = C.DOWNLOAD
+def build_vpn() -> None:
+    V = C.VPN
+    date = (e(C.VPN_CLOSE_DATE) if C.VPN_CLOSE_DATE
+            else '<span class="tbd">Exact date to be announced on this page</span>')
     body = f"""
-<section class="hero" style="grid-template-columns:1fr;padding-block:48px 40px">
+<section class="hero page-hero" style="grid-template-columns:1fr">
   <div>
-    <p class="eyebrow">Download</p>
-    <h1>{e(D['h1'])}</h1>
-    <p class="lede">{e(D['lede'])}</p>
-    <div class="actions">
-      <a class="badge-link" href="{C.PLAY}"><img src="/assets/img/google-play-badge.png" alt="Get it on Google Play" width="194" height="75"></a>
-    </div>
+    <p class="eyebrow">{e(V['eyebrow'])}</p>
+    <h1>{e(V['h1'])}</h1>
+    <p class="lede">{e(V['lede'])}</p>
     <dl class="facts">
-      <dt>Current version</dt><dd>{e(VERSION_NAME)} (build {VERSION_CODE}), released {RELEASE_DATE}</dd>
-      <dt>Requires</dt><dd>{e(C.MIN_ANDROID)}</dd>
-      <dt>Age</dt><dd>You must be {e(C.MIN_AGE)} to use NetCloak</dd>
-      <dt>Price</dt><dd>Free, supported by rewarded video ads that you can decline by letting a session end</dd>
-      <dt>Server</dt><dd>One, in New York, United States</dd>
+      <dt>Closes</dt><dd>{e(C.VPN_CLOSES[0].upper() + C.VPN_CLOSES[1:])}</dd>
+      <dt>Last day</dt><dd>{date}</dd>
+      <dt>Until then</dt><dd>The app works as it does today</dd>
+      <dt>Support</dt><dd><a href="mailto:{C.ORG['email']}">{C.ORG['email']}</a></dd>
+      <dt>Privacy and terms</dt><dd><a href="{C.LEGAL_HUB}">legal.neuera.app/netcloak/</a></dd>
     </dl>
   </div>
 </section>
-
-<section>
-  <p class="eyebrow">APK</p>
-  <h2>{e(D['no_apk_h'])}</h2>
-  <div class="stack"><p>{e(D['no_apk_p'])}</p></div>
-</section>
-
-<section id="keep">
-  <p class="eyebrow">{e(C.KEEP['eyebrow'])}</p>
-  <h2>{e(C.KEEP['h2'])}</h2>
-  <p class="keep">{e(C.TRANSPARENCY)}</p>
-  <p class="after">{e(C.KEEP['after'])}<a href="{C.PRIVACY_URL}">{e(C.KEEP['after_link'])}</a>{e(C.KEEP['after_tail'])}</p>
+<section class="prose">
+{"".join(render_block(b) for b in V['body'])}
 </section>
 """
-    write("download/index.html", layout(
-        path="/download/", title=C.DOWNLOAD_TITLE, description=C.DOWNLOAD_DESC, body=body,
-        ld=[ld_app()], og="og-download.png", nav_current="/download/"))
+    write("vpn/index.html", layout(
+        path=C.VPN_PATH, title=C.VPN_TITLE, description=C.VPN_DESC, body=body,
+        og="og-vpn.png", nav_current=C.VPN_PATH, crumb="NetCloak VPN"))
+
+
+def build_redirects() -> None:
+    """One page per moved address: an instant meta refresh plus a canonical link, the closest a
+    static host gets to an HTTP 301. Not listed in the sitemap."""
+    for old, new in C.REDIRECTS.items():
+        target = C.SITE + new
+        write(old.strip("/") + "/index.html", f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moved · {e(C.NAME)}</title>
+<link rel="canonical" href="{e(target)}">
+<meta http-equiv="refresh" content="0; url={e(new)}">
+<meta name="robots" content="noindex">
+<script>location.replace({json.dumps(new)} + location.hash)</script>
+</head>
+<body>
+<p>This page has moved to <a href="{e(new)}">{e(target)}</a>.</p>
+</body>
+</html>
+""")
+
+
 
 
 # ==================================================================================================
@@ -721,10 +644,17 @@ def mode_tiles() -> str:
         for k, n, m, x, u in C.MODES)
 
 
-def install_block() -> str:
-    return (f'<div class="install"><a class="badge-link" href="{C.PLAY}">'
-            f'<img src="/assets/img/google-play-badge.png" alt="Get it on Google Play" '
-            f'width="194" height="75"></a><p>{e(C.INSTALL["p"])}</p></div>')
+def vpn_closing_block() -> str:
+    """Where the VPN pages used to ask for an install: the closing notice instead."""
+    return (f'<div class="closing"><p><strong>NetCloak VPN closes in {e(C.VPN_CLOSES)}.</strong> '
+            f'The <a href="{C.VPN_PATH}">closing notice</a> covers what happens until then, your '
+            f'data, and support. The NetCloak name moves to <a href="/">{e(C.MONITOR)}</a>, a '
+            f'different app, {e(C.AVAILABILITY[0].lower() + C.AVAILABILITY[1:])}.</p></div>')
+
+
+def vpn_banner() -> str:
+    return (f'<p class="notice-bar inline">NetCloak VPN closes in {e(C.VPN_CLOSES)}. '
+            f'<a href="{C.VPN_PATH}">Read the closing notice</a>.</p>')
 
 
 def render_block(b: tuple) -> str:
@@ -746,8 +676,8 @@ def render_block(b: tuple) -> str:
         return f'<p>{b[1]}<a href="{b[2]}">{e(b[3])}</a>{b[4]}</p>'
     if kind == "modes":
         return f'<div class="tiles">{mode_tiles()}</div>'
-    if kind == "install":
-        return install_block()
+    if kind == "vpn_closing":
+        return vpn_closing_block()
     if kind == "faq":
         return '<div class="faq">' + "".join(
             f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>"
@@ -755,32 +685,31 @@ def render_block(b: tuple) -> str:
     raise SystemExit(f"unknown block {kind!r}")
 
 
-def register_nav() -> None:
-    """Runs before any page is rendered, so every page sees the complete header nav. Only
-    pages that build_pages() actually emits are registered, which keeps the nav honest."""
-    for path, P in C.PAGES.items():
-        if P.get("nav") is not None:
-            nav_page(path, P["eyebrow"])
+def og_name(path: str) -> str:
+    return f"og-{path.strip('/').replace('/', '-')}.png"
 
 
 def build_pages() -> None:
     for path, P in C.PAGES.items():
+        is_vpn = path.startswith(C.VPN_PATH)
         body = f"""
 <section class="hero page-hero" style="grid-template-columns:1fr">
   <div>
+    {vpn_banner() if is_vpn else ""}
     <p class="eyebrow">{e(P['eyebrow'])}</p>
     <h1>{e(P['h1'])}</h1>
     <p class="lede">{e(P['lede'])}</p>
   </div>
 </section>
-<section class="prose{' faq-page' if path == '/faq/' else ''}">
+<section class="prose{' faq-page' if path.endswith('/faq/') else ''}">
 {"".join(render_block(b) for b in P['body'])}
 </section>
 """
-        ld = [ld_faq()] if path == "/faq/" else []
+        ld = [ld_faq(C.FAQ_ITEMS)] if path.endswith("/faq/") else []
         write(path.strip("/") + "/index.html", layout(
             path=path, title=P["title"], description=P["desc"], body=body, ld=ld,
-            og=f"og-{path.strip('/')}.png", nav_current=path, crumb=P["eyebrow"]))
+            og=og_name(path), nav_current=C.VPN_PATH if is_vpn else path, crumb=P["eyebrow"],
+            crumb_parent=(C.VPN_PATH, "NetCloak VPN") if is_vpn else None))
 
 
 # ==================================================================================================
@@ -788,6 +717,14 @@ def build_pages() -> None:
 # ==================================================================================================
 
 BLOG_PATH = "/blog/"
+
+# Closes every article: the VPN they describe is closing, and the name has moved on.
+ARTICLE_NOTE = (
+    f'<aside class="closing"><p class="eyebrow">About NetCloak</p><p>NetCloak VPN, which this '
+    f'article describes, closes in {e(C.VPN_CLOSES)}; the <a href="{C.VPN_PATH}">closing '
+    f'notice</a> has the details. The NetCloak name now belongs to <a href="/">{e(C.MONITOR)}</a>, '
+    f'an Android app that shows which apps run and use data in the background. '
+    f'{e(C.AVAILABILITY)}.</p></aside>')
 
 
 def slug(text: str) -> str:
@@ -843,12 +780,13 @@ def build_blog() -> None:
 <article class="prose">
 <section style="padding-block:0;border-bottom:0">
 {body_html}
+{ARTICLE_NOTE}
 </section>
 </article>
 """
         write(path.strip("/") + "/index.html", layout(
             path=path, title=A["title"], description=A["desc"], body=body,
-            ld=[ld_article(path, A, modified)], og=f"og-{path.strip('/').replace('/', '-')}.png",
+            ld=[ld_article(path, A, modified)], og=og_name(path),
             crumb=A["h1"], crumb_parent=(BLOG_PATH, "Blog"), og_type="article"))
 
     posts = "".join(
@@ -952,7 +890,7 @@ def build_404() -> None:
     <p class="lede">{e(C.NOT_FOUND['p'])}</p>
     <div class="actions">
       <a class="btn btn-primary" href="/">Home</a>
-      <a class="btn btn-ghost" href="/download/">Download</a>
+      <a class="btn btn-ghost" href="{C.VPN_PATH}">NetCloak VPN notice</a>
       <a class="btn btn-ghost" href="/privacy/">Privacy Policy</a>
       <a class="btn btn-ghost" href="/terms/">Terms of Use</a>
       <a class="btn btn-ghost" href="{C.LEGAL_HUB}">Legal hub</a>
@@ -1017,7 +955,7 @@ def build_sitemap_and_robots() -> None:
 
 def build_manifest() -> None:
     write("site.webmanifest", json.dumps({
-        "name": f"{C.NAME} VPN", "short_name": C.NAME,
+        "name": C.NAME, "short_name": C.NAME,
         "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"}],
         "theme_color": "#0B1210", "background_color": "#0B1210", "display": "browser",
@@ -1031,6 +969,24 @@ def build_manifest() -> None:
 
 SRC_ICON = ROOT / "assets/img/netcloak-icon-512.png"
 TTF_CACHE = Path(os.environ.get("PLEX_TTF_DIR", str(ROOT.parent / "plex-ttf")))
+# When the static TTFs are not at hand, the site's own web fonts draw the same letters.
+WOFF2 = {
+    "IBMPlexSans-SemiBold.ttf": ("assets/fonts/IBMPlexSans-Variable.woff2", 600),
+    "IBMPlexSans-Regular.ttf": ("assets/fonts/IBMPlexSans-Variable.woff2", 400),
+    "IBMPlexMono-Medium.ttf": ("assets/fonts/IBMPlexMono-500.woff2", None),
+}
+
+# Monitor screens shown on the home page. They come from the app's own screenshots (sample
+# data), live outside this repository, and are imported once with --screens=DIR, which writes
+# the WebP copies the page uses. The build itself never needs the originals.
+SCREEN_SOURCES = {
+    "today": "01-today.png",
+    "night": "13-night-1.png",
+    "cases": "03-cases.png",
+    "watching": "05-case-watching.png",
+    "progress": "10-progress.png",
+}
+SHOT_W, SHOT_H = 540, 960
 
 
 def png_bytes(img) -> bytes:
@@ -1059,8 +1015,26 @@ def font(name: str, size: int):
     p = TTF_CACHE / name
     if p.exists():
         return ImageFont.truetype(str(p), size)
+    if name in WOFF2:
+        src, weight = WOFF2[name]
+        f = ImageFont.truetype(str(ROOT / src), size)
+        if weight:
+            f.set_variation_by_axes([weight])
+        return f
     print(f"  og: {p} missing, falling back to PIL's default font")
     return ImageFont.load_default(size=size)
+
+
+def import_screens(src_dir: str) -> None:
+    """Write assets/img/monitor/<stem>.webp from the app's full-size screenshots."""
+    from PIL import Image
+    import io
+    for stem, name in SCREEN_SOURCES.items():
+        im = Image.open(Path(src_dir).expanduser() / name).convert("RGB")
+        im = im.resize((SHOT_W, SHOT_H), Image.LANCZOS)
+        buf = io.BytesIO()
+        im.save(buf, format="WEBP", quality=82, method=6)
+        write_bytes(f"assets/img/monitor/{stem}.webp", buf.getvalue())
 
 
 def og_card(eyebrow: str, headline: str, sub: str) -> bytes:
@@ -1073,10 +1047,12 @@ def og_card(eyebrow: str, headline: str, sub: str) -> bytes:
     im.paste(icon, (72, 64), icon)
     d.text((192, 74), "NetCloak", font=font("IBMPlexSans-SemiBold.ttf", 40), fill="#EAF2EC")
     d.text((192, 122), eyebrow.upper(), font=font("IBMPlexMono-Medium.ttf", 22), fill="#5FE08F")
-    y = 230
-    for line in headline.split("\n"):
+    lines = headline.split("\n")
+    # Three-line headlines start higher and sit tighter, so the sub-line clears the URL.
+    y, step = (230, 88) if len(lines) <= 2 else (196, 82)
+    for line in lines:
         d.text((72, y), line, font=font("IBMPlexSans-SemiBold.ttf", 76), fill="#EAF2EC")
-        y += 88
+        y += step
     y += 18
     for line in sub.split("\n"):
         d.text((72, y), line, font=font("IBMPlexSans-Regular.ttf", 30), fill="#B7C4BC")
@@ -1092,21 +1068,21 @@ def build_og() -> None:
         print("  og: PIL not installed, keeping existing images")
         return
     write_bytes("assets/img/og-home.png", og_card(
-        "Free WireGuard VPN for Android",
-        "A VPN that shows\nyou the clock.",
-        "No account, no sign-up. Timed sessions you choose.\nOne server, New York. We say what we keep."))
-    write_bytes("assets/img/og-download.png", og_card(
-        "Download",
-        "Get NetCloak on\nGoogle Play.",
-        f"Free. Android 8.0 or later. Version {VERSION_NAME}.\nNo APK downloads, by design."))
+        C.AVAILABILITY,
+        "What your phone did\nwhile you weren’t\nusing it.",
+        "See which apps run and use data in the\nbackground. Nothing leaves your phone."))
+    write_bytes("assets/img/og-vpn.png", og_card(
+        "NetCloak VPN",
+        "NetCloak VPN\nis closing.",
+        f"It stops working in {C.VPN_CLOSES}.\nSupport, privacy policy and terms stay."))
     for path, P in C.PAGES.items():
         eyebrow, headline, sub = P["og"]
-        write_bytes(f"assets/img/og-{path.strip('/')}.png", og_card(eyebrow, headline, sub))
+        write_bytes(f"assets/img/{og_name(path)}", og_card(eyebrow, headline, sub))
     write_bytes("assets/img/og-blog.png", og_card(
         "Blog", "Plain answers,\ndated.", "WireGuard explained, what makes a protocol safe,\nand how a free VPN pays for itself."))
     for path, A in C.ARTICLES.items():
         eyebrow, headline, sub = A["og"]
-        write_bytes(f"assets/img/og-{path.strip('/').replace('/', '-')}.png", og_card(eyebrow, headline, sub))
+        write_bytes(f"assets/img/{og_name(path)}", og_card(eyebrow, headline, sub))
 
 
 # ==================================================================================================
@@ -1119,22 +1095,23 @@ def check_css(css: str) -> None:
 
 
 def main() -> int:
-    global VERSION_NAME, VERSION_CODE, RELEASE_DATE
     if "--sync-legal" in sys.argv:
         sync_legal()
-    VERSION_NAME, VERSION_CODE, RELEASE_DATE = app_version()
+    for arg in sys.argv:
+        if arg.startswith("--screens="):
+            import_screens(arg.split("=", 1)[1])
     check_css(CSS)
     write("assets/site.css", CSS)
     write(".nojekyll", "")
     build_icons()
     build_og()
-    register_nav()
     build_home()
-    build_download()
+    build_vpn()
     build_pages()
     build_blog()
     build_legal()
     build_404()
+    build_redirects()
     build_manifest()
     build_indexnow_key()
     build_sitemap_and_robots()

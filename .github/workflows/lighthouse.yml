@@ -17,6 +17,9 @@ jobs:
       - name: Build output is committed and current
         run: python3 site/build.py --check
 
+      - name: Internal links and anchors resolve
+        run: python3 site/check_links.py
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -30,8 +33,8 @@ jobs:
         run: |
           npx --yes @lhci/cli@0.14.0 autorun \
             --collect.url=http://127.0.0.1:8080/ \
-            --collect.url=http://127.0.0.1:8080/no-account/ \
-            --collect.url=http://127.0.0.1:8080/faq/ \
+            --collect.url=http://127.0.0.1:8080/vpn/ \
+            --collect.url=http://127.0.0.1:8080/vpn/faq/ \
             --collect.numberOfRuns=1 \
             --collect.settings.preset=desktop \
             --assert.assertions.categories:performance=error:minScore=0.95 \

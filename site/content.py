@@ -2,18 +2,22 @@
 
 build.py turns this into HTML. Edit here, never the generated files.
 
-Copy rules, carried from the store listing and the privacy policy rewrite:
-active voice; the number before the adjective; the limit stated next to the
-benefit. Never "unlimited", never "anonymous", never "no logs" as an absolute,
-never "bypass school/work", never a region-switching claim. One server exists,
-in New York, and the site says so.
+The site is about NetCloak Monitor, an Android app that is not on Google Play yet, and it keeps
+the closing notice and the pages of NetCloak VPN, which closes in early January 2027.
+
+Copy rules for NetCloak Monitor: facts only. Say "Coming soon to Google Play" and never anything
+that reads as available today. Never "antivirus", "cleaner", "booster", "fix battery" or
+"remove this app". Do not frame it as a privacy product and do not claim end-to-end
+encryption. Name no price and no paid plan. Screens show sample data and are captioned so.
+
+Copy rules carried from the VPN pages: active voice; the number before the adjective; the
+limit stated next to the benefit. Never "unlimited", never "anonymous", never "no logs" as an
+absolute.
 """
 
 SITE = "https://netcloak.app"
 NAME = "NetCloak"
-TAGLINE = "A VPN that shows you the clock."
-PLAY = "https://play.google.com/store/apps/details?id=app.netcloak"
-PACKAGE = "app.netcloak"
+TAGLINE = "See which apps run and use data in the background."
 LEGAL_HUB = "https://legal.neuera.app/netcloak/"
 PRIVACY_URL = "https://legal.neuera.app/netcloak/privacy/"
 TERMS_URL = "https://legal.neuera.app/netcloak/terms/"
@@ -30,16 +34,172 @@ ORG = {
 # Not a secret: it only proves to Google that whoever holds the domain put it there.
 SEARCH_CONSOLE_META_CONTENT = "QdiSCBEV68PdCPjb2iDeEWH348pYsWWqdlfs9gpHWXM"
 
-# The last values seen from the Play Developer API. The build refreshes the version
-# name and code from the API when PLAY_SA_KEY is set; the API carries no release date,
-# so the date is kept here and moved forward by hand when a new build ships.
-APP_VERSION_NAME = "2026.9.6"
-APP_VERSION_CODE = 142
-APP_RELEASE_DATE = "2026-09-16"
-MIN_ANDROID = "Android 8.0 or later"
-MIN_AGE = "18 or older"
+# ---------------------------------------------------------------------------------------
+# NetCloak Monitor
+# ---------------------------------------------------------------------------------------
 
-# Verbatim on every page that talks about data. The same paragraph the store listing
+MONITOR = "NetCloak Monitor"
+MONITOR_PLAY_TITLE = "NetCloak: App & Data Monitor"
+MONITOR_SHORT = ("See which apps run and use data in the background. "
+                 "Nothing leaves your phone.")
+# Never a link to Google Play until the listing is live. When it is, add the listing URL here
+# and change AVAILABILITY; until then every surface says exactly this.
+AVAILABILITY = "Coming soon to Google Play"
+
+HOME_TITLE = "NetCloak: App & Data Monitor for Android"
+HOME_DESC = (
+    "See which apps run and use data in the background while you are not using your phone. "
+    "NetCloak Monitor for Android is coming soon to Google Play."
+)
+
+HOME = {
+    "eyebrow": AVAILABILITY,
+    "h1": "What your phone did while you weren’t using it.",
+    "sub": MONITOR_SHORT,
+    "body": (
+        "NetCloak Monitor keeps the record of app activity and per-app data that Android "
+        "deletes after about 10 and 90 days. Each morning it shows what ran and used data "
+        "overnight, set against your usual night."
+    ),
+    "status": "In testing now. No release date yet; this page will link to the listing when it "
+              "is live.",
+}
+
+# The VPN notice at the top of the home page, for people who arrive from the VPN app.
+VPN_NOTICE = ("Looking for NetCloak VPN? It closes in early January 2027.", "Read the notice")
+
+HOW = {
+    "eyebrow": "How it works",
+    "h2": "A longer memory than Android’s, read back to you each morning.",
+    "steps": [
+        ("It keeps what Android deletes",
+         "Android records what every app does in the background: each run, each wake-up, "
+         "and the data each app sends and receives. It keeps app activity for about 10 days "
+         "and per-app data for about 90, then deletes it. Once a day, NetCloak Monitor copies "
+         "both into its own record on your phone, so the history outlasts Android’s."),
+        ("Each morning, last night",
+         "The night report shows what ran and used data while you weren’t using the phone: "
+         "how much moved with the screen off, which apps moved it, the notifications that "
+         "arrived and how far the battery dropped. Every number sits next to your usual "
+         "night, the middle of your recent nights, so you can see what was different."),
+        ("Cases close on the next night’s data",
+         "When an app does something you would likely want to know about, such as working "
+         "overnight when you haven’t opened it in weeks, it becomes a case. A tap opens "
+         "Android’s own settings page for that app, and you decide what to do there, or mark "
+         "it as one you use. The case closes only when the next night’s data shows a change."),
+    ],
+}
+
+SCREENS = {
+    "eyebrow": "Screens",
+    "h2": "What it looks like.",
+    "note": ("Illustrations. The apps, names and numbers in these screens are sample data, not "
+             "measurements from anyone’s phone."),
+    # file stem in assets/img/monitor/, caption, alt text
+    "items": [
+        ("today", "Today: last night’s report, against your usual night.",
+         "The Today screen with a night report: 210 MB sent and received with the screen off, "
+         "22% above the usual night, and three apps worth a look. Sample data."),
+        ("night", "The night report, two hours at a time.",
+         "A night report page: with the screen off the phone sent and received 210 MB, shown "
+         "as a bar for each two hours of the night. Sample data."),
+        ("cases", "Cases: apps that acted in a way you’d likely want to know about.",
+         "The Cases screen with counts for to check, watching, closed and trusted, and two "
+         "apps to check. Sample data."),
+        ("watching", "A case stays open until the next night’s data shows a change.",
+         "An open case for a sample app that used more data overnight than it usually does, "
+         "with a bar for each night and a note that it was still active last night. Sample data."),
+        ("progress", "Progress: calm nights, and how much of each night the app could see.",
+         "The Progress screen with a calendar of calm nights and a coverage level. Sample data."),
+    ],
+}
+
+READS = {
+    "eyebrow": "What it reads",
+    "h2": "Android’s own record, and one switch to allow it.",
+    "items": [
+        ("Usage access",
+         "The one permission it asks for. You turn it on in Android’s settings, and you can "
+         "turn it off there at any time."),
+        ("About 10 days of app activity",
+         "Every background run and wake-up, and when the screen was on and off. Android keeps "
+         "this for about 10 days; the app keeps its copy after that."),
+        ("90 days of data per app",
+         "Wi-Fi and mobile, in two-hour slices, split into what moved while the app was open "
+         "and what moved in the background."),
+        ("Battery readings",
+         "Level, temperature and charging state, taken whenever Android lets the app run. "
+         "The app shows how many hours of the last day it could check in."),
+    ],
+}
+
+NOT_DO = {
+    "eyebrow": "What it doesn’t do",
+    "h2": "Facts, not verdicts.",
+    "items": [
+        "<strong>It doesn’t judge apps.</strong> A backup app that moves 2 GB at night may be "
+        "doing exactly what you asked. The app states what happened and leaves the call to you.",
+        "<strong>It doesn’t change apps itself.</strong> It never stops, restricts or uninstalls "
+        "anything. A tap opens Android’s own settings page for the app, and you decide there.",
+        "<strong>No battery use per app.</strong> Android keeps that figure to itself, so the "
+        "app shows what it can read: background runs, data and the overnight battery drop.",
+        "<strong>No battery-health percentage.</strong> Android doesn’t let apps read it.",
+        "<strong>No watching every second.</strong> Android decides how often background apps "
+        "run. When it didn’t let the app check in, the app says so instead of guessing.",
+    ],
+}
+
+KEEPS = {
+    "eyebrow": "Where the record lives",
+    "h2": "Nothing leaves your phone.",
+    "items": [
+        "The record is kept in the app’s own storage on your phone.",
+        "The app has no internet permission, so Android does not let it send anything.",
+        "Android backups are off for the app.",
+        "“Delete all history” in settings removes everything it has recorded. Android’s own "
+        "short record is not affected.",
+    ],
+}
+
+MONITOR_FAQ = [
+    ("How can I see which apps use data in the background on Android?",
+     "Android records data use per app, in two-hour slices, and keeps it for about 90 days. "
+     "NetCloak Monitor copies that record every day and shows each night’s background data per "
+     "app, next to what that app usually does."),
+    ("Why is my battery lower in the morning than when I went to sleep?",
+     "Something ran overnight. The night report lists which apps ran and used data while you "
+     "weren’t using the phone, the notifications that arrived, and how far the battery dropped "
+     "compared with your usual night. It does not show battery use per app, because Android does "
+     "not give apps that number."),
+    ("What does the app need from me?",
+     "One switch: usage access, in Android’s settings. The app explains what it reads before it "
+     "opens that page. After that it records on its own, and you open it when you want to know "
+     "something."),
+    ("Does it send my data anywhere?",
+     "No. The record stays on your phone. The app has no internet permission, Android backups are "
+     "off for it, and one button in settings deletes everything it has recorded."),
+    ("Which phones will it run on?",
+     "Android phones running Android 10 or later."),
+    ("When can I get it?",
+     "NetCloak Monitor is coming soon to Google Play. It is being tested on real phones now and "
+     "has no release date yet. This page will link to the listing once it is live."),
+    ("Is this the NetCloak VPN?",
+     "No. NetCloak Monitor is a separate app. NetCloak VPN closes in early January 2027; the "
+     "closing notice has the details."),
+]
+
+# ---------------------------------------------------------------------------------------
+# NetCloak VPN — the closing notice and the pages kept for its users
+# ---------------------------------------------------------------------------------------
+
+VPN_PATH = "/vpn/"
+VPN_CLOSES = "early January 2027"
+# PLACEHOLDER — the exact last day is not set yet. While this is None the closing page says
+# "to be announced on this page" in a marked box. Set it to the date as it should read,
+# for example "Friday, January 8, 2027", once it is decided.
+VPN_CLOSE_DATE = None
+
+# Verbatim on every page that talks about the VPN's data. The same paragraph the store listing
 # and the privacy policy use, so no surface can promise more than another.
 TRANSPARENCY = (
     "We do not log the sites you visit, your DNS queries, or anything else inside the "
@@ -62,186 +222,118 @@ MODES = [
     ("balanced", "Balanced", 40, "2×", "Twice the speed. The default."),
     ("sprint", "Sprint", 20, "4×", "Four times the speed for a quick job."),
 ]
-DEFAULT_MODE = "balanced"
-MAX_SESSION_HOURS = 3
 
-# ---------------------------------------------------------------------------------------
-# Home
-# ---------------------------------------------------------------------------------------
-
-HOME_TITLE = "NetCloak: Free WireGuard VPN for Android, No Account"
-HOME_DESC = (
-    "Free WireGuard VPN for Android with no account and no sign-up. Pick a timed session, "
-    "tap once, see the time left. One server in New York. We say what we keep."
+VPN_TITLE = "NetCloak VPN Is Closing in Early January 2027 · NetCloak"
+VPN_DESC = (
+    "NetCloak VPN closes in early January 2027. What happens until then, what happens to your "
+    "data, where the privacy policy and terms stay, and how to reach support."
 )
-
-HERO = {
-    "eyebrow": "Free WireGuard® VPN for Android",
-    "h1": TAGLINE,
-    "sub": (
-        "No account, no sign-up. Pick how long you need and how fast, tap once, and see "
-        "exactly how much time is left. Extend with a short ad, up to three hours."
-    ),
-    "cta": "Get it on Google Play",
-    "small": "Android 8.0+ · 18+ · One server, New York · What we keep is ",
-    "small_link": "one paragraph long",
-}
-
-NO_ACCOUNT = {
-    "eyebrow": "No account",
-    "h2": "Not even an email address.",
-    "p": (
-        "There is nothing to register and nothing to remember. When you connect, the app "
-        "generates a random key for that session and our server hands it a short-lived, "
-        "anonymous token. Both are deleted with the session. Nothing about you is stored "
-        "between one session and the next, because nothing about you was collected."
-    ),
-}
-
-SESSIONS = {
-    "eyebrow": "How sessions work",
-    "h2": "Timed sessions, not data caps.",
-    "lede": (
-        "Free time arrives in blocks. Before you connect, pick the mode that fits what "
-        "you are doing: longer at standard speed, or shorter and faster."
-    ),
-    "extend": (
-        "The app shows the time remaining the whole way and warns you before a session runs "
-        "low. Watching a short rewarded video adds another block of your mode’s length. "
-        "Remaining time tops out at three hours in one stretch, and reconnecting starts a "
-        "fresh session."
-    ),
-    "ads": (
-        "How often an ad is asked for is a setting we control remotely, and it can be zero. "
-        "When it is, sessions extend without one."
-    ),
-}
-
-PROTECTS = {
-    "eyebrow": "What it protects",
-    "h2": "The network you are on cannot read your traffic.",
-    "items": [
-        ("Encrypted end to end with the server",
-         "Everything travels inside a WireGuard® tunnel encrypted with ChaCha20-Poly1305. "
-         "The wifi, the hotspot, or the carrier between you and New York sees only "
-         "encrypted packets."),
-        ("Built for the wifi you do not control",
-         "Airports, cafes, hotels and other open networks are where this matters most. "
-         "Connect first, then browse."),
-        ("Your address stays behind ours",
-         "While you are connected, the sites you visit see the server’s address, not "
-         "yours."),
+VPN = {
+    "eyebrow": "NetCloak VPN",
+    "h1": "NetCloak VPN is closing.",
+    "lede": ("NetCloak VPN stops working in early January 2027. Thank you to everyone who used "
+             "it, wrote to us, and told us what to fix."),
+    "body": [
+        ("h2", "What happens until then"),
+        ("p", "The app keeps working as it does today until the last day: same sessions, same "
+              "server, nothing to do on your side. A final update to the app will show this "
+              "notice inside it. After the last day the app can no longer connect, and you can "
+              "uninstall it from Android’s settings whenever you like."),
+        ("h2", "Your data"),
+        ("p", "NetCloak VPN never had accounts, so there is nothing to close, export or delete. "
+              "What the service keeps is unchanged until the end:"),
+        ("keep",),
+        ("p", "When the service stops, no new session records or operational logs are created, "
+              "and the last operational logs are deleted within two days, as they always are."),
+        ("h2", "Nothing to cancel"),
+        ("p", "NetCloak VPN was free and had no paid tier, so there is no subscription to cancel "
+              "and nothing to refund."),
+        ("h2", "Privacy policy and terms"),
+        ("p", "The NetCloak VPN <a href=\"https://legal.neuera.app/netcloak/privacy/\">privacy "
+              "policy</a> and <a href=\"https://legal.neuera.app/netcloak/terms/\">terms of "
+              "use</a> stay published at <a href=\"https://legal.neuera.app/netcloak/\">"
+              "legal.neuera.app/netcloak/</a>, with every past version, after the service "
+              "closes."),
+        ("h2", "Support"),
+        ("p", "Questions about the VPN or the closing go to "
+              "<a href=\"mailto:hello@neuera.app\">hello@neuera.app</a>, before and after the "
+              "last day. It is read by the people who built the app."),
+        ("h2", "What’s next for NetCloak"),
+        ("p", "The NetCloak name moves to <a href=\"/\">NetCloak Monitor</a>, a different Android "
+              "app that shows which apps run and use data in the background. It is not an update "
+              "to the VPN, and you don’t need it for anything above. It is coming soon to Google "
+              "Play."),
+        ("h2", "The VPN’s own pages"),
+        ("p", "Until the last day, these pages still describe how NetCloak VPN works:"),
+        ("ul", [
+            "<a href=\"/vpn/how-it-works/\">How sessions work</a>",
+            "<a href=\"/vpn/transparency/\">What the server keeps</a>",
+            "<a href=\"/vpn/faq/\">Questions and answers</a>",
+            "<a href=\"/vpn/no-account/\">No account</a>",
+            "<a href=\"/vpn/wireguard/\">WireGuard on Android</a>",
+        ]),
     ],
 }
 
-KEEP = {
-    "eyebrow": "What we keep",
-    "h2": "One paragraph, the same everywhere.",
-    "after": "That paragraph is also the one in our ",
-    "after_link": "privacy policy",
-    "after_tail": ", which says the rest in plain words.",
-}
-
-WIREGUARD = {
-    "eyebrow": "Built on WireGuard",
-    "h2": "Modern, small, and fast on a phone.",
-    "p1": (
-        "WireGuard® is a VPN protocol with a small codebase, quick connections and "
-        "low battery use. It connects in a fraction of a second and costs your phone less "
-        "power while it runs than older protocols do."
-    ),
-    "p2": (
-        "NetCloak carries the whole setup. There is no configuration file to import and "
-        "no QR code to scan: the key, the address and the server are arranged for each "
-        "session when you tap connect."
-    ),
-    "link_text": "WireGuard project",
-}
-
-# Verbatim questions people ask Google, answered honestly. FAQPage schema belongs to
-# the dedicated /faq/ page in Pass 2; the home page only shows these as details.
-HOME_FAQ = [
-    ("Is there a free VPN without making an account?",
-     "Yes. NetCloak has no account at all: no email, no password, no sign-up screen. "
-     "Install it from Google Play, choose a mode and tap connect."),
-    ("Which VPN does not require login?",
-     "NetCloak never asks you to log in, because there is nothing to log in to. A "
-     "random key and an anonymous token identify the session, and both are deleted "
-     "when it ends."),
-    ("Is there a free VPN that uses WireGuard?",
-     "NetCloak is one. Every connection is a WireGuard® tunnel, and the app arranges "
-     "it for you, so you never touch a configuration file."),
-    ("Can I use WireGuard on Android?",
-     "Yes. The official WireGuard app needs a configuration from a server you already "
-     "have. NetCloak includes the server and the configuration, so it works on its own "
-     "on Android 8.0 or later."),
-    ("Are there any free no log VPNs?",
-     "We do not use the phrase, because it hides more than it says. We cannot read what "
-     "goes through the tunnel and we do not log the sites you visit. We do keep a small "
-     "session record while you are connected, and operational logs with your IP address "
-     "for up to two days. That is the whole list."),
-]
-
-INSTALL = {
-    "eyebrow": "Install",
-    "h2": "Free on Google Play.",
-    "p": "Android 8.0 or later. You must be 18 or older to use NetCloak.",
-}
-
 # ---------------------------------------------------------------------------------------
-# Download
+# Redirects. GitHub Pages serves static files only and cannot answer with an HTTP 301, so
+# each old address gets a page with an instant meta refresh and a canonical link to the new
+# one, which search engines treat as a permanent redirect.
 # ---------------------------------------------------------------------------------------
 
-DOWNLOAD_TITLE = "Download · NetCloak VPN"
-DOWNLOAD_DESC = (
-    "Get NetCloak, the free WireGuard VPN for Android, on Google Play. No account. "
-    "Current version, requirements, and why there is no APK download here."
-)
-DOWNLOAD = {
-    "h1": "Get NetCloak on Google Play",
-    "lede": "Free, no account, and updated through the store.",
-    "no_apk_h": "Why there is no APK download here",
-    "no_apk_p": (
-        "NetCloak is signed and delivered through Google Play, which is what lets updates "
-        "arrive automatically and lets your phone check that the app it installed is the "
-        "one we built. Copies on APK download sites are outside that chain: they can be "
-        "stale, and they can be altered. If you find one, it is not from us."
-    ),
+REDIRECTS = {
+    "/download/": "/vpn/",
+    "/no-account/": "/vpn/no-account/",
+    "/how-it-works/": "/vpn/how-it-works/",
+    "/wireguard/": "/vpn/wireguard/",
+    "/transparency/": "/vpn/transparency/",
+    "/faq/": "/vpn/faq/",
 }
 
 # ---------------------------------------------------------------------------------------
 # 404
 # ---------------------------------------------------------------------------------------
 
-NOT_FOUND_TITLE = "Page not found · NetCloak VPN"
+NOT_FOUND_TITLE = "Page not found · NetCloak"
 NOT_FOUND = {
     "h1": "That page is not here.",
     "p": "It may have moved, or the address may have a typo. These are the pages that exist.",
 }
 
 # ---------------------------------------------------------------------------------------
-# Pass 2 — the content pages. Each entry: title, description, eyebrow, h1, lede, og card
-# lines, nav slot (None = footer only), and a body as a list of blocks. Block shapes:
-#   ("h2", text)              ("p", text)               ("qa", question, answer)
-#   ("ul", [items])           ("dl", [(term, def)])     ("keep",)  the transparency paragraph
-#   ("link", text, href, tail)   ("install",)           ("note", text)
-# Text may contain <a> and <strong>; everything else is escaped by build.py.
+# Header navigation, in order.
 # ---------------------------------------------------------------------------------------
 
-NAV_ORDER = ["/how-it-works/", "/wireguard/", "/transparency/", "/faq/"]
+NAV = [
+    ("/#how", "How it works"),
+    ("/#screens", "Screens"),
+    ("/blog/", "Blog"),
+    ("/vpn/", "NetCloak VPN"),
+]
+
+# ---------------------------------------------------------------------------------------
+# Content pages. Each entry: title, description, eyebrow, h1, lede, og card lines, an optional
+# parent crumb, and a body as a list of blocks. Block shapes:
+#   ("h2", text)              ("p", text)               ("qa", question, answer)
+#   ("ul", [items])           ("dl", [(term, def)])     ("keep",)  the VPN transparency paragraph
+#   ("link", text, href, tail)   ("vpn_closing",)       ("faq",)   the VPN questions
+#   ("modes",)                the VPN session modes
+# Text may contain <a> and <strong>; everything else is escaped by build.py.
+# Pages under /vpn/ carry the closing banner and the "NetCloak VPN" crumb.
+# ---------------------------------------------------------------------------------------
 
 PAGES = {}
 
-PAGES["/no-account/"] = {
+PAGES["/vpn/no-account/"] = {
     "title": "Free VPN with No Account, No Sign-Up · NetCloak VPN",
-    "desc": ("NetCloak is a free VPN for Android with no account at all: no email, no password, "
-             "no login. What identifies a session instead, and why that is enough."),
+    "desc": ("How NetCloak VPN works with no account at all: no email, no password, no login, "
+             "and what identifies a session instead. The VPN closes in early January 2027."),
+
     "eyebrow": "No account",
     "h1": "A free VPN with no account. Not even an email.",
     "lede": ("Most “no sign-up” VPNs still make one somewhere: an email, a numbered account, a "
              "device licence. NetCloak has nothing to make. Install it, pick a mode, tap connect."),
     "og": ("No account", "A free VPN with\nno account.", "Not even an email. Nothing to register,\nnothing to remember, nothing to leak."),
-    "nav": None,
     "body": [
         ("qa", "Is there a free VPN without making an account?",
          "Yes: NetCloak has no account of any kind, so there is no email, no password, no "
@@ -279,21 +371,21 @@ PAGES["/no-account/"] = {
          "key and a short-lived anonymous token identify each session, and both are deleted "
          "when it ends."),
         ("link", "Everything the server does keep, for how long, is listed on the ",
-         "/transparency/", "transparency page", "."),
-        ("install",),
+         "/vpn/transparency/", "transparency page", "."),
+        ("vpn_closing",),
     ],
 }
 
-PAGES["/how-it-works/"] = {
+PAGES["/vpn/how-it-works/"] = {
     "title": "How Sessions Work · NetCloak VPN",
-    "desc": ("NetCloak sessions are timed, not data-capped: 80, 40 or 20 minutes at rising "
-             "speed, extended by a short ad up to three hours. When a session ends early, and why."),
+    "desc": ("How NetCloak VPN sessions work: 80, 40 or 20 minutes at rising speed, extended by a "
+             "short ad up to three hours, and why one can end early. Closing early January 2027."),
+
     "eyebrow": "How it works",
     "h1": "Timed sessions, three speeds, one tap.",
     "lede": ("Free time arrives in blocks. You choose the block before you connect, the app shows "
              "the countdown the whole way, and a short ad buys another block when you need it."),
     "og": ("How it works", "Timed sessions,\nthree speeds.", "80, 40 or 20 minutes at rising speed.\nExtend with a short ad, up to three hours."),
-    "nav": 0,
     "body": [
         ("h2", "Pick a mode"),
         ("p", "Each mode trades time for speed. Marathon gives 80 minutes at the base speed. "
@@ -347,22 +439,22 @@ PAGES["/how-it-works/"] = {
               "reconnect by itself, because that would spend a new session, and possibly an ad, "
               "without asking you."),
         ("link", "What the server keeps while a session runs is on the ",
-         "/transparency/", "transparency page", ". The exact rules are in the "
+         "/vpn/transparency/", "transparency page", ". The exact rules are in the "
          "<a href=\"/terms/\">terms of use</a>."),
-        ("install",),
+        ("vpn_closing",),
     ],
 }
 
-PAGES["/wireguard/"] = {
+PAGES["/vpn/wireguard/"] = {
     "title": "WireGuard VPN for Android, No Config File · NetCloak VPN",
-    "desc": ("NetCloak is a free WireGuard VPN for Android that needs no configuration file and "
-             "no QR code. What WireGuard is, why it suits a phone, and where it has limits."),
+    "desc": ("How NetCloak VPN uses WireGuard on Android without a configuration file, why the "
+             "protocol suits a phone, and its limits. The VPN closes in early January 2027."),
+
     "eyebrow": "WireGuard",
     "h1": "WireGuard® on Android, without the configuration file.",
     "lede": ("Search for WireGuard on Android and you find setup guides, tunnel files and QR "
              "codes. NetCloak ships the protocol with all of that already done."),
     "og": ("WireGuard on Android", "WireGuard, without\nthe config file.", "The protocol the fast VPNs use,\narranged for you on every connect."),
-    "nav": 1,
     "body": [
         ("qa", "Is there a free VPN that uses WireGuard?",
          "Yes: every NetCloak connection is a WireGuard tunnel, built with the official Android "
@@ -416,20 +508,20 @@ PAGES["/wireguard/"] = {
         ("qa", "Is WireGuard free or paid?",
          "The protocol and its software are free and open source; NetCloak, which is built on "
          "them, is free as well, paid for by rewarded ads rather than by you."),
-        ("install",),
+        ("vpn_closing",),
     ],
 }
 
-PAGES["/transparency/"] = {
-    "title": "Transparency: What NetCloak Keeps · NetCloak VPN",
-    "desc": ("Every field the NetCloak server stores while a session runs, how long logs are "
-             "kept, where the server is, who else touches data, and what we cannot see."),
+PAGES["/vpn/transparency/"] = {
+    "title": "Transparency: What NetCloak VPN Keeps · NetCloak VPN",
+    "desc": ("Every field the NetCloak VPN server stores while a session runs, how long logs are "
+             "kept, who else touches data, and what we cannot see. Closing early January 2027."),
+
     "eyebrow": "Transparency",
     "h1": "What we keep, for how long, and who else sees it.",
     "lede": ("This page is the privacy policy with the lawyers’ sentences taken out. Nothing here "
              "says less than the policy, and nothing here says more."),
     "og": ("Transparency", "What we keep,\nand for how long.", "Every field, every log, every third party,\nand what we cannot see."),
-    "nav": 2,
     "body": [
         ("keep",),
         ("qa", "Are there any free no log VPNs?",
@@ -455,7 +547,7 @@ PAGES["/transparency/"] = {
             ("Mode", "Marathon, Balanced or Sprint."),
         ]),
         ("p", "The row is deleted when the session ends, for any of the reasons on the "
-              "<a href=\"/how-it-works/\">how it works</a> page."),
+              "<a href=\"/vpn/how-it-works/\">how it works</a> page."),
         ("h2", "Logs, and the two-day rule"),
         ("p", "Our server writes operational logs: which requests arrived, which were refused by "
               "the rate limiter, which sessions were created and reclaimed. Those logs contain "
@@ -492,7 +584,7 @@ PAGES["/transparency/"] = {
         ("h2", "What we cannot see"),
         ("p", "The sites you visit, the apps you use, the content of anything you send or "
               "receive, your DNS queries, and your location beyond the coarse fact of which "
-              "network address you connected from. The tunnel is encrypted end to end between "
+              "network address you connected from. The tunnel is encrypted between "
               "your phone and our server with a key your phone generated. We can see that a "
               "tunnel exists and how many bytes have crossed it. That is all."),
         ("h2", "Legal requests"),
@@ -590,44 +682,43 @@ FAQ_ITEMS = [
      "launch."),
 ]
 
-PAGES["/faq/"] = {
+PAGES["/vpn/faq/"] = {
     "title": "Questions and Answers · NetCloak VPN",
-    "desc": ("Plain answers to the questions people ask about free VPNs, WireGuard on Android, "
-             "accounts, logging and limits, as they apply to NetCloak."),
+    "desc": ("Plain answers to the questions people ask about NetCloak VPN: accounts, WireGuard, "
+             "logging and limits. NetCloak VPN closes in early January 2027."),
+
     "eyebrow": "FAQ",
     "h1": "Asked plainly, answered plainly.",
     "lede": ("These are the questions people actually type into a search box, in their own "
              "words, followed by four of ours. Every answer is the same one the privacy policy "
              "would give."),
     "og": ("FAQ", "Asked plainly,\nanswered plainly.", "Sixteen questions about free VPNs, WireGuard,\naccounts and what we keep."),
-    "nav": 3,
-    "body": [("faq",), ("install",)],
+    "body": [("faq",), ("vpn_closing",)],
 }
 
 PAGES["/about/"] = {
-    "title": "About NeuEra Apps · NetCloak VPN",
+    "title": "About NeuEra Apps · NetCloak",
     "desc": ("NetCloak is made by NeuEra Apps LLC, a small studio that also makes Kalum, "
-             "Odometer, Play Lounge and RPS Mafia. Who we are and why a free VPN."),
+             "Odometer, Play Lounge and RPS Mafia. Who we are, and how NetCloak changed."),
     "eyebrow": "About",
     "h1": "Made by NeuEra Apps.",
     "lede": ("NetCloak is one of a handful of apps from a small studio that would rather say "
              "exactly what a product does than say it loudly."),
-    "og": ("About", "Made by\nNeuEra Apps.", "A small studio. Five apps.\nPlain statements of what each one keeps."),
-    "nav": None,
+    "og": ("About", "Made by\nNeuEra Apps.", "A small studio. A handful of apps.\nPlain statements of what each one does."),
     "body": [
         ("h2", "Who we are"),
         ("p", "NetCloak is published by NeuEra Apps LLC. You can reach us at "
               "<a href=\"mailto:hello@neuera.app\">hello@neuera.app</a>; that address is read "
-              "by the people who build the app, not by a ticketing system. The terms of use are "
-              "governed by California law. Our legal documents for every app, with every past "
-              "version kept readable, live at <a href=\"https://legal.neuera.app/\">"
-              "legal.neuera.app</a>."),
-        ("h2", "Why a free VPN"),
-        ("p", "Because the free ones we tried either asked for an account, hid their limits, or "
-              "promised things no VPN can deliver. We wanted one that a person could install "
-              "without giving anything up, that showed its limit as a clock rather than hiding a "
-              "cap, and that could put its entire data practice in one paragraph. That paragraph "
-              "is on every page of this site."),
+              "by the people who build the app, not by a ticketing system. Our legal documents "
+              "for every app, with every past version kept readable, live at "
+              "<a href=\"https://legal.neuera.app/\">legal.neuera.app</a>."),
+        ("h2", "From a VPN to NetCloak Monitor"),
+        ("p", "NetCloak started as a free WireGuard® VPN for Android. "
+              "<a href=\"/vpn/\">NetCloak VPN closes in early January 2027</a>. The name now "
+              "belongs to <a href=\"/\">NetCloak Monitor</a>, an Android app that keeps the "
+              "record of what your apps do in the background after Android deletes it, and shows "
+              "you each morning what ran and used data overnight. It is coming soon to Google "
+              "Play."),
         ("h2", "The other apps"),
         ("dl", [
             ("Kalum", "International calling. <a href=\"https://kalum.app/\">kalum.app</a>"),
@@ -638,25 +729,29 @@ PAGES["/about/"] = {
             ("RPS Mafia", "A social deduction game with live voice. "
              "<a href=\"https://rpsociety.app/\">rpsociety.app</a>"),
         ]),
-        ("p", "All of them follow the same data charter, published on the legal hub, which "
-              "sets a test for what may be collected before the first row is written."),
-        ("link", "Questions about NetCloak specifically go to the ",
+        ("link", "Questions about NetCloak go to the ",
          "/support/", "support page", "."),
     ],
 }
 
 PAGES["/support/"] = {
-    "title": "Support · NetCloak VPN",
-    "desc": ("Known limits of NetCloak, how to report a problem so it can be fixed, and how to "
-             "reach the people who make it."),
+    "title": "Support · NetCloak",
+    "desc": ("How to reach the people who make NetCloak, and help for NetCloak VPN until it "
+             "closes in early January 2027: known limits and how to report a problem."),
     "eyebrow": "Support",
-    "h1": "Something not working?",
-    "lede": ("Most questions are answered on the FAQ or transparency pages. For everything else, "
-             "here is what to check and how to reach us."),
-    "og": ("Support", "Something\nnot working?", "Known limits, what to include in a report,\nand how to reach a person."),
-    "nav": None,
+    "h1": "How to reach us.",
+    "lede": ("One address for everything: hello@neuera.app, read by the people who build the "
+             "apps. Help for NetCloak VPN, until it closes, is below."),
+    "og": ("Support", "How to\nreach us.", "NetCloak Monitor, and NetCloak VPN\nuntil it closes."),
     "body": [
-        ("h2", "Known limits"),
+        ("h2", "NetCloak Monitor"),
+        ("p", "NetCloak Monitor is coming soon to Google Play and is not available yet. Questions "
+              "about it are welcome at <a href=\"mailto:hello@neuera.app\">hello@neuera.app</a>."),
+        ("h2", "NetCloak VPN"),
+        ("p", "NetCloak VPN closes in early January 2027. The <a href=\"/vpn/\">closing "
+              "notice</a> says what happens until then and what happens to your data. Until the "
+              "last day, this is how to get help with it."),
+        ("h2", "Known limits of the VPN"),
         ("ul", [
             "<strong>One server, in New York.</strong> Latency from far away is real, and "
             "there is no region to switch to.",
@@ -665,14 +760,14 @@ PAGES["/support/"] = {
             "mode, up to three hours in one stretch. Extending may require a short ad.",
             "<strong>18 or older.</strong> The terms require it and the app confirms it.",
             "<strong>UDP only.</strong> WireGuard® runs over UDP; a network that blocks it "
-            "blocks NetCloak too.",
+            "blocks NetCloak VPN too.",
         ]),
-        ("h2", "Reporting a problem"),
+        ("h2", "Reporting a VPN problem"),
         ("p", "Email <a href=\"mailto:hello@neuera.app\">hello@neuera.app</a> with as much of "
               "the following as you can. Each item shortens the time to a fix:"),
         ("ul", [
             "Your Android version, and the phone model.",
-            "The NetCloak version, from the download page or the Play Store listing.",
+            "The NetCloak VPN version, from Android’s app info page or the Play Store listing.",
             "The mode you were in: Marathon, Balanced or Sprint.",
             "What the screen said, word for word, and what you expected instead.",
             "Roughly when it happened, in your local time, so we can find the two days of "
@@ -685,15 +780,15 @@ PAGES["/support/"] = {
             "If the app says the connection was lost, that is the app working as designed after "
             "a long network outage. Tap connect again.",
             "If a session ended sooner than you expected, the "
-            "<a href=\"/how-it-works/\">how it works</a> page lists every reason that can "
+            "<a href=\"/vpn/how-it-works/\">how it works</a> page lists every reason that can "
             "happen.",
             "If you want to know what the server stores, the "
-            "<a href=\"/transparency/\">transparency page</a> lists every field.",
-            "The <a href=\"/faq/\">FAQ</a> answers the sixteen questions we hear most.",
+            "<a href=\"/vpn/transparency/\">transparency page</a> lists every field.",
+            "The <a href=\"/vpn/faq/\">VPN questions page</a> answers the sixteen questions we "
+            "hear most.",
         ]),
     ],
 }
-
 
 # ==================================================================================================
 # Blog — three launch articles. Each answers a question the search results pose and links to the
@@ -712,14 +807,14 @@ PLAY_AD_ID_HELP = "https://support.google.com/googleplay/answer/3405269"
 PROTON_FREE_MONEY = "https://protonvpn.com/blog/how-do-free-vpns-make-money"
 NORTON_FREE_SAFE = "https://us.norton.com/blog/vpn/are-free-vpns-safe"
 
-BLOG_TITLE = "Blog · NetCloak VPN"
+BLOG_TITLE = "Blog · NetCloak"
 BLOG_DESC = ("Plain answers about WireGuard, what makes a VPN protocol safe, and how a free VPN "
-             "pays for itself. Written by the people who run NetCloak, dated, and kept current.")
+             "pays for itself. Written by the people who make NetCloak, dated, and kept current.")
 
 ARTICLES = {}
 
 ARTICLES["/blog/what-is-wireguard/"] = {
-    "title": "What is WireGuard, and what does it mean for your phone? · NetCloak VPN",
+    "title": "What is WireGuard, and what does it mean for your phone? · NetCloak",
     "desc": ("WireGuard is a VPN protocol and the software that implements it. What that means on "
              "an Android phone: battery, roaming between wifi and mobile, and the one thing an app "
              "has to watch for."),
@@ -738,7 +833,7 @@ ARTICLES["/blog/what-is-wireguard/"] = {
               f'<a href="{WG_PAPER}">rules fit in a short paper</a> and the reference code is small '
               f'enough to read in an afternoon, which is the property everything else here follows from.'),
         ("h2", "A protocol is not an app"),
-        ("p", "When an app such as NetCloak says it uses WireGuard, it means the tunnel between your "
+        ("p", "When an app such as NetCloak VPN says it uses WireGuard, it means the tunnel between your "
               "phone and the server speaks WireGuard. The app around that tunnel, with its buttons, "
               "its session clock and its ads, is the app maker's own work. Two apps can both use "
               "WireGuard and behave nothing alike, and the protocol says nothing about what the "
@@ -789,7 +884,7 @@ ARTICLES["/blog/what-is-wireguard/"] = {
               "delivering packets, the tunnel on your phone stays configured and keeps reporting "
               "itself as connected while carrying nothing. The protocol will never tell the app. The "
               "app has to watch the handshake age itself and decide when silence has gone on too "
-              "long. NetCloak does exactly that: when a tunnel has not handshaked for three minutes on "
+              "long. NetCloak VPN does exactly that: when a tunnel has not handshaked for three minutes on "
               "a network that is otherwise working, it ends the session and tells you, rather than "
               "showing a green shield over a dead connection."),
         ("qa", "What's the difference between VPN and WireGuard?",
@@ -808,21 +903,21 @@ ARTICLES["/blog/what-is-wireguard/"] = {
             "there, even though they cannot see inside it.",
             "<strong>It is not post-quantum by default.</strong> Curve25519 would not survive a "
             "large quantum computer. The protocol has an optional pre-shared key to add a "
-            "quantum-resistant layer, which most consumer apps, NetCloak included, do not use today.",
+            "quantum-resistant layer, which most consumer apps, NetCloak VPN included, do not use today.",
         ]),
-        ("h2", "How NetCloak uses it"),
-        ("p", "NetCloak ships the official WireGuard tunnel library for Android and nothing else: no "
+        ("h2", "How NetCloak VPN uses it"),
+        ("p", "NetCloak VPN ships the official WireGuard tunnel library for Android and nothing else: no "
               "config files to import, no QR codes, no second protocol to fall back to. When you tap "
               "connect, the app generates a fresh key for that session, the server hands back the "
               "tunnel settings, and the tunnel is up. When the session ends the key is thrown away. "
               "The rest of what the app does around the tunnel, the timed sessions and the clock, is "
-              "described on the <a href=\"/wireguard/\">WireGuard page</a> and "
-              "<a href=\"/how-it-works/\">how it works</a>."),
+              "described on the <a href=\"/vpn/wireguard/\">WireGuard page</a> and "
+              "<a href=\"/vpn/how-it-works/\">how it works</a>."),
     ],
 }
 
 ARTICLES["/blog/is-wireguard-safe/"] = {
-    "title": "Is WireGuard safe? · NetCloak VPN",
+    "title": "Is WireGuard safe? · NetCloak",
     "desc": ("Yes, for what it is designed to do. What safe means for a VPN protocol, what has been "
              "proved about WireGuard, and the specific limits the project itself publishes."),
     "eyebrow": "WireGuard, examined",
@@ -908,29 +1003,29 @@ ARTICLES["/blog/is-wireguard-safe/"] = {
               "question you can actually act on is not \"is WireGuard safe\" but \"what does this "
               "operator keep\". A protocol with proofs behind it carries traffic to a company you "
               "still have to judge."),
-        ("p", "NetCloak's answer is short enough to quote in full, and it is the same paragraph on "
+        ("p", "NetCloak VPN's answer is short enough to quote in full, and it is the same paragraph on "
               "every page and in the privacy policy:"),
         ("keep",),
         ("p", "The field-by-field version, including what the server holds while a session runs and "
-              "who else touches data, is on the <a href=\"/transparency/\">transparency page</a>. "
+              "who else touches data, is on the <a href=\"/vpn/transparency/\">transparency page</a>. "
               "Read that before you trust any VPN, this one included."),
     ],
 }
 
 ARTICLES["/blog/how-netcloak-stays-free/"] = {
-    "title": "How a free VPN stays free, and what that costs you · NetCloak VPN",
-    "desc": ("Free VPNs are paid for in one of three ways. Which one NetCloak uses, exactly what the "
+    "title": "How a free VPN stays free, and what that costs you · NetCloak",
+    "desc": ("Free VPNs are paid for in one of three ways. Which one NetCloak VPN uses, exactly what the "
              "ad company receives, why sessions are timed instead of capped, and what you give up."),
     "eyebrow": "Free, explained",
     "h1": "How a free VPN stays free, and what that costs you",
     "lede": ("Servers cost money. When a VPN charges nothing, someone is paying, and you deserve to "
-             "know who. Here is the arithmetic for NetCloak, ad company and all."),
+             "know who. Here is the arithmetic for NetCloak VPN, ad company and all."),
     "published": "2026-09-19",
     "og": ("Free, explained", "How a free VPN\nstays free, and\nwhat it costs you.",
            "Three ways free VPNs are paid for. Which one\nwe use, and exactly what the ad company gets."),
     "body": [
         ("p", "Every free VPN is paid for in one of three ways: by selling what it learns about you, "
-              "by using the free tier to sell you a paid one, or by showing you ads. NetCloak is paid "
+              "by using the free tier to sell you a paid one, or by showing you ads. NetCloak VPN is paid "
               "for by ads, specifically rewarded video ads you watch to extend a timed session. What "
               "follows is what that means in practice, what the ad company can and cannot see, and "
               "what it costs you in minutes, speed and choice."),
@@ -955,20 +1050,20 @@ ARTICLES["/blog/how-netcloak-stays-free/"] = {
               f'</a> cites a study of free Android VPN apps as the reason to be careful. They are '
               f'right that an ad-funded app hands something to an ad company. They leave out what, '
               f'and that is the whole difference.'),
-        ("p", f'NetCloak uses Google AdMob. When an ad is requested, AdMob receives the device\'s '
+        ("p", f'NetCloak VPN uses Google AdMob. When an ad is requested, AdMob receives the device\'s '
               f'advertising ID, which Android lets you '
               f'<a href="{PLAY_AD_ID_HELP}">reset or delete at any time</a>, along with the ordinary '
               f'facts any app request carries, such as the device model and your public address at '
               f'that moment. What AdMob does not receive is anything from inside the VPN tunnel. The '
               f'ad library runs beside the tunnel, not in it; it has no view of the sites you visit '
-              f'through NetCloak, and neither do we, because the traffic is encrypted end to end '
-              f'between your phone and the server. An ad company that gets your advertising ID is an '
+              f'through NetCloak VPN, and neither do we, because the traffic is encrypted between '
+              f'your phone and the server with a key the phone generated. An ad company that gets your advertising ID is an '
               f'ordinary ad-funded app. An ad company that gets your browsing would be the first '
               f'model above wearing the third\'s clothes, and it is not what happens here.'),
         ("h2", "Time, not data: why the unit matters"),
         ("p", "Most free VPNs meter data: two gigabytes a month, ten, whatever the tier allows. You "
               "cannot see a data cap coming. A page loads, a video buffers, and somewhere a counter "
-              "you never look at runs out. NetCloak meters time instead. You pick a mode before you "
+              "you never look at runs out. NetCloak VPN meters time instead. You pick a mode before you "
               "connect, and the app shows a clock:"),
         ("modes",),
         ("p", "A clock is honest in a way a cap is not. You know what forty minutes is. You can plan "
@@ -999,19 +1094,19 @@ ARTICLES["/blog/how-netcloak-stays-free/"] = {
         ("p", f'Google\'s <a href="{PLAY_VPN_POLICY}">policy for VPN apps</a> requires an app that '
               f'uses Android\'s VpnService to say so in its listing, to encrypt traffic from the '
               f'device to the tunnel endpoint, and never to make money by redirecting or manipulating '
-              f'other apps\' traffic. NetCloak does the first two and does not do the third. The ads '
+              f'other apps\' traffic. NetCloak VPN does the first two and does not do the third. The ads '
               f'are ads on a screen, not something done to your traffic.'),
         ("qa", "Can I trust a free VPN?",
          "Trust the one that tells you what it keeps, for how long, and who else is paid, and then "
          "check that the app matches the words. Distrust any free VPN, this one included, that "
          "answers with adjectives instead."),
         ("qa", "Is there a 100% free VPN?",
-         "Yes, in the sense that NetCloak never asks for money and has no paid tier. It is paid for "
+         "Yes, in the sense that NetCloak VPN never asks for money and has no paid tier. It is paid for "
          "by ads, and the limit is a clock you can see, not a cap you cannot."),
         ("h2", "What we keep"),
         ("keep",),
-        ("p", "The field-by-field version is on the <a href=\"/transparency/\">transparency page</a>, "
+        ("p", "The field-by-field version is on the <a href=\"/vpn/transparency/\">transparency page</a>, "
               "and the session mechanics, including every reason a session can end early, are on "
-              "<a href=\"/how-it-works/\">how it works</a>."),
+              "<a href=\"/vpn/how-it-works/\">how it works</a>."),
     ],
 }
