@@ -194,10 +194,9 @@ MONITOR_FAQ = [
 
 VPN_PATH = "/vpn/"
 VPN_CLOSES = "early January 2027"
-# PLACEHOLDER — the exact last day is not set yet. While this is None the closing page says
-# "to be announced on this page" in a marked box. Set it to the date as it should read,
-# for example "Friday, January 8, 2027", once it is decided.
-VPN_CLOSE_DATE = None
+# The last day, as it should read. None shows a marked "to be announced" box instead.
+# Must match ServiceClosure.CLOSING_DATE in the VPN app.
+VPN_CLOSE_DATE = "Friday, January 8, 2027"
 
 # Verbatim on every page that talks about the VPN's data. The same paragraph the store listing
 # and the privacy policy use, so no surface can promise more than another.
