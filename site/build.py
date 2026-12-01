@@ -209,6 +209,7 @@ def layout(*, path: str, title: str, description: str, body: str,
       <a href="/#screens">Screens</a>
       <a href="/#questions">Questions</a>
       <a href="/blog/">Blog</a>
+      <a href="{C.MONITOR_PRIVACY_PATH}">Privacy Policy</a>
     </div>
     <div>
       <p class="foot-h">NetCloak VPN</p>
@@ -817,16 +818,23 @@ def build_blog() -> None:
 
 LEGAL = {
     "privacy": {
-        "source": C.PRIVACY_URL, "label": "Privacy Policy",
+        "source": C.PRIVACY_URL, "label": "Privacy Policy", "out": "privacy",
         "title": "Privacy Policy · NetCloak VPN",
         "desc": "What NetCloak keeps and what it does not: no browsing or DNS logs, a session "
                 "record deleted when the session ends, operational logs kept two days.",
     },
     "terms": {
-        "source": C.TERMS_URL, "label": "Terms of Use",
+        "source": C.TERMS_URL, "label": "Terms of Use", "out": "terms",
         "title": "Terms of Use · NetCloak VPN",
         "desc": "The rules for using NetCloak: who may use it, how timed sessions and "
                 "extensions work, acceptable use, and when a session can end early.",
+    },
+    "monitor-privacy": {
+        "source": C.MONITOR_PRIVACY_URL, "label": "NetCloak Monitor Privacy Policy",
+        "out": C.MONITOR_PRIVACY_PATH.strip("/"),
+        "title": "Privacy Policy · NetCloak Monitor",
+        "desc": "NetCloak Monitor has no internet permission, no account and no analytics, "
+                "advertising or crash reporting. Your record stays on your phone.",
     },
 }
 CACHE = Path(__file__).resolve().parent / "legal_cache"
@@ -856,7 +864,11 @@ def sync_legal() -> None:
         body = body.replace(C.PRIVACY_URL, "/privacy/").replace(C.TERMS_URL, "/terms/")
         body = body.replace('href="/netcloak/privacy/"', 'href="/privacy/"')
         body = body.replace('href="/netcloak/terms/"', 'href="/terms/"')
+        body = body.replace(C.MONITOR_PRIVACY_URL, C.MONITOR_PRIVACY_PATH)
         body = body.replace('href="./archive.html"', f'href="{meta["source"]}archive.html"')
+        # Any other root-relative link points into the legal hub, not into this site.
+        body = re.sub(r'href="/(?!privacy/"|terms/"|monitor/privacy/")',
+                      'href="https://legal.neuera.app/', body)
         (CACHE / f"{kind}.html").write_text(body, encoding="utf-8")
         print(f"  synced {kind} from {meta['source']} ({len(body):,} bytes)")
 
@@ -871,13 +883,13 @@ def build_legal() -> None:
 <section class="legal">
   <p class="eyebrow">Legal</p>
   <p class="notice">This is a copy of the {e(meta['label'])} published at
-  <a href="{meta['source']}">legal.neuera.app/netcloak/{kind}/</a>, which is the canonical
+  <a href="{meta['source']}">{meta['source'].removeprefix('https://')}</a>, which is the canonical
   version and keeps every past version readable.</p>
   {body}
 </section>
 """
-        write(f"{kind}/index.html", layout(
-            path=f"/{kind}/", title=meta["title"], description=meta["desc"], body=page,
+        write(f"{meta['out']}/index.html", layout(
+            path=f"/{meta['out']}/", title=meta["title"], description=meta["desc"], body=page,
             og="og-home.png", canonical=meta["source"], in_sitemap=False))
 
 

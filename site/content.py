@@ -21,6 +21,9 @@ TAGLINE = "See which apps run and use data in the background."
 LEGAL_HUB = "https://legal.neuera.app/netcloak/"
 PRIVACY_URL = "https://legal.neuera.app/netcloak/privacy/"
 TERMS_URL = "https://legal.neuera.app/netcloak/terms/"
+# NetCloak Monitor's own policy; canonical on the legal hub, copied to /monitor/privacy/ here.
+MONITOR_PRIVACY_URL = "https://legal.neuera.app/netcloak-monitor/privacy/"
+MONITOR_PRIVACY_PATH = "/monitor/privacy/"
 WIREGUARD_URL = "https://www.wireguard.com/"
 
 ORG = {
