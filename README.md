@@ -11,7 +11,8 @@ Static HTML on GitHub Pages, served from `main` at the repository root, custom d
 ```
 site/build.py        the generator (Python 3.10+, standard library)
 site/content.py      every word the site says, and the constants the build needs
-site/legal_cache/    the mirrored Privacy Policy and Terms of Use, committed
+site/legal_cache/    the mirrored VPN Privacy Policy and Terms of Use, and Monitor's Privacy
+                     Policy, committed
 assets/site.css      generated stylesheet
 assets/fonts/        IBM Plex Sans (variable) and IBM Plex Mono, latin subsets, OFL
 assets/img/          app icon at every size, Open Graph cards, the Google Play badge (unused
@@ -20,6 +21,7 @@ assets/img/monitor/  the Monitor screens on the home page (WebP, sample data)
 index.html           NetCloak Monitor
 vpn/                 the VPN closing notice, and the VPN's own pages under it
 about/, support/, blog/, privacy/, terms/, 404.html  generated pages
+monitor/privacy/     NetCloak Monitor's privacy policy, mirrored like the VPN's
 download/, faq/, how-it-works/, no-account/, transparency/, wireguard/
                      redirects to their new homes under /vpn/
 robots.txt, sitemap.xml, site.webmanifest            generated
