@@ -239,10 +239,11 @@ VPN = {
              "it, wrote to us, and told us what to fix."),
     "body": [
         ("h2", "What happens until then"),
-        ("p", "The app keeps working as it does today through the last day: same sessions, same "
-              "server, nothing to do on your side. A final update to the app will show this "
-              "notice inside it. After the last day the app can no longer connect, and you can "
-              "uninstall it from Android’s settings whenever you like."),
+        ("p", "The app keeps working through the last day, with the same sessions and the same "
+              "server. You need its final update, version 2026.12.0: older versions ask you to "
+              "get it from Google Play before you can connect. After the last day the app can no "
+              "longer connect, and you can uninstall it from Android’s settings whenever you "
+              "like."),
         ("h2", "Your data"),
         ("p", "NetCloak VPN never had accounts, so there is nothing to close, export or delete. "
               "What the service keeps is unchanged until the end:"),
