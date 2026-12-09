@@ -69,9 +69,10 @@ sample data and say so.
 
 ## NetCloak VPN closing date
 
-`VPN_CLOSE_DATE` in `site/content.py` is the last day as the closing page shows it, Friday,
-January 8, 2027. It must match `ServiceClosure.CLOSING_DATE` in the VPN app. `None` shows a
-marked "to be announced" box instead.
+`VPN_CLOSE_DATE` in `site/content.py` is the day the VPN closes, Friday, January 8, 2027. It must
+match `ServiceClosure.CLOSING_DATE` in the VPN app, which stops connecting at the start of that
+day. `VPN_LAST_DAY` is the day before. `VPN_CLOSE_DATE = None` shows a marked "to be announced"
+box instead.
 
 ## Legal documents
 
