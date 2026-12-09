@@ -583,8 +583,9 @@ def build_home() -> None:
 
 def build_vpn() -> None:
     V = C.VPN
-    date = (e(C.VPN_CLOSE_DATE) if C.VPN_CLOSE_DATE
-            else '<span class="tbd">Exact date to be announced on this page</span>')
+    tbd = '<span class="tbd">Exact date to be announced on this page</span>'
+    closes, last_day = ((e(C.VPN_CLOSE_DATE), e(C.VPN_LAST_DAY)) if C.VPN_CLOSE_DATE
+                        else (e(C.VPN_CLOSES[0].upper() + C.VPN_CLOSES[1:]), tbd))
     body = f"""
 <section class="hero page-hero" style="grid-template-columns:1fr">
   <div>
@@ -592,8 +593,8 @@ def build_vpn() -> None:
     <h1>{e(V['h1'])}</h1>
     <p class="lede">{e(V['lede'])}</p>
     <dl class="facts">
-      <dt>Closes</dt><dd>{e(C.VPN_CLOSES[0].upper() + C.VPN_CLOSES[1:])}</dd>
-      <dt>Last day</dt><dd>{date}</dd>
+      <dt>Closes</dt><dd>{closes}</dd>
+      <dt>Last day</dt><dd>{last_day}</dd>
       <dt>Until then</dt><dd>The app works as it does today</dd>
       <dt>Support</dt><dd><a href="mailto:{C.ORG['email']}">{C.ORG['email']}</a></dd>
       <dt>Privacy and terms</dt><dd><a href="{C.LEGAL_HUB}">legal.neuera.app/netcloak/</a></dd>
