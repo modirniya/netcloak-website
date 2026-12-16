@@ -38,6 +38,41 @@ ORG = {
 SEARCH_CONSOLE_META_CONTENT = "QdiSCBEV68PdCPjb2iDeEWH348pYsWWqdlfs9gpHWXM"
 
 # ---------------------------------------------------------------------------------------
+# NetCloak VPN closing date, and the switch for the day it has closed
+# ---------------------------------------------------------------------------------------
+
+VPN_CLOSES = "early January 2027"
+# The day it closes, as it should read. Must match ServiceClosure.CLOSING_DATE in the VPN app,
+# which stops connecting at the start of that day. None shows a marked "to be announced" box.
+VPN_CLOSE_DATE = "Friday, January 8, 2027"
+# The last day it works: the day before VPN_CLOSE_DATE.
+VPN_LAST_DAY = "Thursday, January 7, 2027"
+# VPN_CLOSE_DATE without the weekday, for the past-tense sentences.
+VPN_CLOSED_ON = "January 8, 2027"
+
+# False while NetCloak VPN still runs. On or just after VPN_CLOSE_DATE, set it to True, build
+# and push: every sentence that says the VPN "closes in early January 2027", the /vpn/ share
+# card included, then reads in the past tense. README, "Flipping the VPN switch", has the steps.
+#
+# DRAFT, NOT YET APPROVED: the past-tense wording (the second text of every vpn_text() call
+# here and in build.py) is a draft awaiting approval. Do not set VPN_CLOSED = True until it
+# has been approved; change the wording here if it is not.
+VPN_CLOSED = False
+
+# A preview build of the closed state (build.py --preview-closed=DIR) sets this variable. It
+# never applies to a build of the repository itself; build.py refuses that.
+import os as _os  # noqa: E402
+if _os.environ.get("NETCLOAK_PREVIEW_VPN_CLOSED") == "1":
+    VPN_CLOSED = True
+
+
+def vpn_text(open_text, closed_text):
+    """open_text while NetCloak VPN runs; closed_text (DRAFT wording) once VPN_CLOSED is True.
+    Works for strings, tuples and lists of blocks alike."""
+    return closed_text if VPN_CLOSED else open_text
+
+
+# ---------------------------------------------------------------------------------------
 # NetCloak Monitor
 # ---------------------------------------------------------------------------------------
 
@@ -69,7 +104,9 @@ HOME = {
 }
 
 # The VPN notice at the top of the home page, for people who arrive from the VPN app.
-VPN_NOTICE = ("Looking for NetCloak VPN? It closes in early January 2027.", "Read the notice")
+VPN_NOTICE = vpn_text(
+    ("Looking for NetCloak VPN? It closes in early January 2027.", "Read the notice"),
+    (f"Looking for NetCloak VPN? It closed on {VPN_CLOSED_ON}.", "Read the notice"))
 
 HOW = {
     "eyebrow": "How it works",
@@ -187,8 +224,10 @@ MONITOR_FAQ = [
      "NetCloak Monitor is coming soon to Google Play. It is being tested on real phones now and "
      "has no release date yet. This page will link to the listing once it is live."),
     ("Is this the NetCloak VPN?",
-     "No. NetCloak Monitor is a separate app. NetCloak VPN closes in early January 2027; the "
-     "closing notice has the details."),
+     vpn_text("No. NetCloak Monitor is a separate app. NetCloak VPN closes in early January "
+              "2027; the closing notice has the details.",
+              "No. NetCloak Monitor is a separate app. NetCloak VPN closed on "
+              f"{VPN_CLOSED_ON}; the closing notice has the details.")),
 ]
 
 # ---------------------------------------------------------------------------------------
@@ -196,12 +235,7 @@ MONITOR_FAQ = [
 # ---------------------------------------------------------------------------------------
 
 VPN_PATH = "/vpn/"
-VPN_CLOSES = "early January 2027"
-# The day it closes, as it should read. Must match ServiceClosure.CLOSING_DATE in the VPN app,
-# which stops connecting at the start of that day. None shows a marked "to be announced" box.
-VPN_CLOSE_DATE = "Friday, January 8, 2027"
-# The last day it works: the day before VPN_CLOSE_DATE.
-VPN_LAST_DAY = "Thursday, January 7, 2027"
+# The closing date and VPN_CLOSED are near the top of this file.
 
 # Verbatim on every page that talks about the VPN's data. The same paragraph the store listing
 # and the privacy policy use, so no surface can promise more than another.
@@ -227,29 +261,45 @@ MODES = [
     ("sprint", "Sprint", 20, "4×", "Four times the speed for a quick job."),
 ]
 
-VPN_TITLE = "NetCloak VPN Is Closing in Early January 2027 · NetCloak"
-VPN_DESC = (
-    "NetCloak VPN closes in early January 2027. What happens until then, what happens to your "
-    "data, where the privacy policy and terms stay, and how to reach support."
-)
+# Every vpn_text(open, closed) pair: the closed text is DRAFT wording (see VPN_CLOSED).
+VPN_TITLE = vpn_text("NetCloak VPN Is Closing in Early January 2027 · NetCloak",
+                     f"NetCloak VPN Closed on {VPN_CLOSED_ON} · NetCloak")
+VPN_DESC = vpn_text(
+    "NetCloak VPN closes in early January 2027. What happens until then and to your data, "
+    "where the privacy policy and terms stay, and how to reach support.",
+    f"NetCloak VPN closed on {VPN_CLOSED_ON}. What happened to your data, where the privacy "
+    "policy and terms stay, and how to reach support.")
 VPN = {
     "eyebrow": "NetCloak VPN",
-    "h1": "NetCloak VPN is closing.",
-    "lede": ("NetCloak VPN stops working in early January 2027. Thank you to everyone who used "
-             "it, wrote to us, and told us what to fix."),
-    "body": [
+    "h1": vpn_text("NetCloak VPN is closing.", "NetCloak VPN has closed."),
+    "lede": vpn_text(
+        "NetCloak VPN stops working in early January 2027. Thank you to everyone who used "
+        "it, wrote to us, and told us what to fix.",
+        f"NetCloak VPN stopped working on {VPN_CLOSED_ON}. Thank you to everyone who used "
+        "it, wrote to us, and told us what to fix."),
+    "body": vpn_text([
         ("h2", "What happens until then"),
         ("p", "The app keeps working through the last day, with the same sessions and the same "
               "server. You need its final update, version 2026.12.0: older versions ask you to "
               "get it from Google Play before you can connect. After the last day the app can no "
               "longer connect, and you can uninstall it from Android’s settings whenever you "
               "like."),
+    ], [
+        ("h2", "The app"),
+        ("p", f"The app’s last day was {VPN_LAST_DAY}. It can no longer connect, and you can "
+              "uninstall it from Android’s settings whenever you like."),
+    ]) + [
         ("h2", "Your data"),
         ("p", "NetCloak VPN never had accounts, so there is nothing to close, export or delete. "
-              "What the service keeps is unchanged until the end:"),
+              + vpn_text("What the service keeps is unchanged until the end:",
+                         "What the service kept was unchanged until the end:")),
         ("keep",),
-        ("p", "When the service stops, no new session records or operational logs are created, "
-              "and the last operational logs are deleted within two days, as they always are."),
+        ("p", vpn_text(
+            "When the service stops, no new session records or operational logs are created, "
+            "and the last operational logs are deleted within two days, as they always are.",
+            "Since the service stopped, no new session records or operational logs are "
+            "created, and the last operational logs are deleted within two days of the "
+            "closing, as they always were.")),
         ("h2", "Nothing to cancel"),
         ("p", "NetCloak VPN was free and had no paid tier, so there is no subscription to cancel "
               "and nothing to refund."),
@@ -257,19 +307,22 @@ VPN = {
         ("p", "The NetCloak VPN <a href=\"https://legal.neuera.app/netcloak/privacy/\">privacy "
               "policy</a> and <a href=\"https://legal.neuera.app/netcloak/terms/\">terms of "
               "use</a> stay published at <a href=\"https://legal.neuera.app/netcloak/\">"
-              "legal.neuera.app/netcloak/</a>, with every past version, after the service "
-              "closes."),
+              "legal.neuera.app/netcloak/</a>, with every past version, "
+              + vpn_text("after the service closes.", "now that the service has closed.")),
         ("h2", "Support"),
         ("p", "Questions about the VPN or the closing go to "
-              "<a href=\"mailto:hello@neuera.app\">hello@neuera.app</a>, before and after the "
-              "last day. It is read by the people who built the app."),
+              "<a href=\"mailto:hello@neuera.app\">hello@neuera.app</a>"
+              + vpn_text(", before and after the last day.", ".")
+              + " It is read by the people who built the app."),
         ("h2", "What’s next for NetCloak"),
-        ("p", "The NetCloak name moves to <a href=\"/\">NetCloak Monitor</a>, a different Android "
+        ("p", "The NetCloak name " + vpn_text("moves", "has moved")
+              + " to <a href=\"/\">NetCloak Monitor</a>, a different Android "
               "app that shows which apps run and use data in the background. It is not an update "
               "to the VPN, and you don’t need it for anything above. It is coming soon to Google "
               "Play."),
         ("h2", "The VPN’s own pages"),
-        ("p", "Until the last day, these pages still describe how NetCloak VPN works:"),
+        ("p", vpn_text("Until the last day, these pages still describe how NetCloak VPN works:",
+                       "These pages describe NetCloak VPN as it was before it closed:")),
         ("ul", [
             "<a href=\"/vpn/how-it-works/\">How sessions work</a>",
             "<a href=\"/vpn/transparency/\">What the server keeps</a>",
@@ -332,12 +385,14 @@ PAGES = {}
 PAGES["/vpn/no-account/"] = {
     "title": "Free VPN with No Account, No Sign-Up · NetCloak VPN",
     "desc": ("How NetCloak VPN works with no account at all: no email, no password, no login, "
-             "and what identifies a session instead. The VPN closes in early January 2027."),
+             "and what identifies a session instead. "
+             + vpn_text("The VPN closes in early January 2027.",
+                        f"The VPN closed on {VPN_CLOSED_ON}.")),
 
     "eyebrow": "No account",
     "h1": "A free VPN with no account. Not even an email.",
     "lede": ("Most “no sign-up” VPNs still make one somewhere: an email, a numbered account, a "
-             "device licence. NetCloak has nothing to make. Install it, pick a mode, tap connect."),
+             "device licence. NetCloak has nothing to make."),
     "og": ("No account", "A free VPN with\nno account.", "Not even an email. Nothing to register,\nnothing to remember, nothing to leak."),
     "body": [
         ("qa", "Is there a free VPN without making an account?",
@@ -383,10 +438,12 @@ PAGES["/vpn/no-account/"] = {
 
 PAGES["/vpn/how-it-works/"] = {
     "title": "How Sessions Work · NetCloak VPN",
-    "desc": ("How NetCloak VPN sessions work: 80, 40 or 20 minutes at rising speed, extended by a "
-             "short ad up to three hours, and why one can end early. Closing early January 2027."),
+    "desc": ("How NetCloak VPN sessions work: 80, 40 or 20 minutes at rising speed, extended by "
+             "ads up to three hours, and why one can end early. "
+             + vpn_text("Closing early January 2027.", f"Closed {VPN_CLOSED_ON}.")),
 
-    "eyebrow": "How it works",
+    # Not "How it works": the header's "How it works" is NetCloak Monitor's (/#how).
+    "eyebrow": "How sessions work",
     "h1": "Timed sessions, three speeds, one tap.",
     "lede": ("Free time arrives in blocks. You choose the block before you connect, the app shows "
              "the countdown the whole way, and a short ad buys another block when you need it."),
@@ -453,7 +510,9 @@ PAGES["/vpn/how-it-works/"] = {
 PAGES["/vpn/wireguard/"] = {
     "title": "WireGuard VPN for Android, No Config File · NetCloak VPN",
     "desc": ("How NetCloak VPN uses WireGuard on Android without a configuration file, why the "
-             "protocol suits a phone, and its limits. The VPN closes in early January 2027."),
+             "protocol suits a phone, and its limits. "
+             + vpn_text("The VPN closes in early January 2027.",
+                        f"The VPN closed on {VPN_CLOSED_ON}.")),
 
     "eyebrow": "WireGuard",
     "h1": "WireGuard® on Android, without the configuration file.",
@@ -513,14 +572,18 @@ PAGES["/vpn/wireguard/"] = {
         ("qa", "Is WireGuard free or paid?",
          "The protocol and its software are free and open source; NetCloak, which is built on "
          "them, is free as well, paid for by rewarded ads rather than by you."),
+        ("p", "Two longer articles go further: <a href=\"/blog/what-is-wireguard/\">what "
+              "WireGuard is and what it means for your phone</a>, and "
+              "<a href=\"/blog/is-wireguard-safe/\">whether WireGuard is safe</a>."),
         ("vpn_closing",),
     ],
 }
 
 PAGES["/vpn/transparency/"] = {
     "title": "Transparency: What NetCloak VPN Keeps · NetCloak VPN",
-    "desc": ("Every field the NetCloak VPN server stores while a session runs, how long logs are "
-             "kept, who else touches data, and what we cannot see. Closing early January 2027."),
+    "desc": ("Every field the NetCloak VPN server stores during a session, how long logs are "
+             "kept, who else touches data, and what we cannot see. "
+             + vpn_text("Closing early January 2027.", f"Closed {VPN_CLOSED_ON}.")),
 
     "eyebrow": "Transparency",
     "h1": "What we keep, for how long, and who else sees it.",
@@ -612,9 +675,9 @@ PAGES["/vpn/transparency/"] = {
 FAQ_ITEMS = [
     # Verbatim questions people ask Google, answered first: they are the proposition.
     ("Is there a free VPN without making an account?",
-     "Yes. NetCloak has no account at all: no email, no password, no sign-up screen. Install "
-     "it from Google Play, choose a mode and tap connect. The only things that identify a "
-     "session are a random key and a short-lived anonymous token, both deleted when it ends."),
+     "Yes. NetCloak has no account at all: no email, no password, no sign-up screen. The only "
+     "things that identify a session are a random key and a short-lived anonymous token, both "
+     "deleted when it ends."),
     ("Which VPN does not require login?",
      "NetCloak never asks you to log in, because there is nothing to log in to. Other free "
      "VPNs that advertise no sign-up usually still create an account behind the scenes, with "
@@ -668,8 +731,7 @@ FAQ_ITEMS = [
     ("Why is there only one server?",
      "Because one is what the service needs today, and saying so is better than inventing "
      "“locations”. It is in New York, and users in the Americas and Europe reach it with "
-     "reasonable latency. A second server will come when usage calls for it, and this page "
-     "will say where."),
+     "reasonable latency."),
     ("What happens when my time runs out?",
      "The app warns you when 15% of the session remains and again at 5%, and offers an "
      "extension. If you let the clock run out, the app disconnects about thirty seconds before "
@@ -690,7 +752,9 @@ FAQ_ITEMS = [
 PAGES["/vpn/faq/"] = {
     "title": "Questions and Answers · NetCloak VPN",
     "desc": ("Plain answers to the questions people ask about NetCloak VPN: accounts, WireGuard, "
-             "logging and limits. NetCloak VPN closes in early January 2027."),
+             "logging and limits. "
+             + vpn_text("NetCloak VPN closes in early January 2027.",
+                        f"NetCloak VPN closed on {VPN_CLOSED_ON}.")),
 
     "eyebrow": "FAQ",
     "h1": "Asked plainly, answered plainly.",
@@ -702,7 +766,7 @@ PAGES["/vpn/faq/"] = {
 }
 
 PAGES["/about/"] = {
-    "title": "About NeuEra Apps · NetCloak",
+    "title": "About NeuEra Apps, the Small Studio Behind NetCloak",
     "desc": ("NetCloak is made by NeuEra Apps LLC, a small studio that also makes Kalum, "
              "Odometer, Play Lounge and RPS Mafia. Who we are, and how NetCloak changed."),
     "eyebrow": "About",
@@ -719,7 +783,10 @@ PAGES["/about/"] = {
               "<a href=\"https://legal.neuera.app/\">legal.neuera.app</a>."),
         ("h2", "From a VPN to NetCloak Monitor"),
         ("p", "NetCloak started as a free WireGuard® VPN for Android. "
-              "<a href=\"/vpn/\">NetCloak VPN closes in early January 2027</a>. The name now "
+              "<a href=\"/vpn/\">"
+              + vpn_text("NetCloak VPN closes in early January 2027",
+                         f"NetCloak VPN closed on {VPN_CLOSED_ON}")
+              + "</a>. The name now "
               "belongs to <a href=\"/\">NetCloak Monitor</a>, an Android app that keeps the "
               "record of what your apps do in the background after Android deletes it, and shows "
               "you each morning what ran and used data overnight. It is coming soon to Google "
@@ -740,19 +807,26 @@ PAGES["/about/"] = {
 }
 
 PAGES["/support/"] = {
-    "title": "Support · NetCloak",
-    "desc": ("How to reach the people who make NetCloak, and help for NetCloak VPN until it "
-             "closes in early January 2027: known limits and how to report a problem."),
+    "title": "Support: How to Reach the People Who Make NetCloak",
+    "desc": vpn_text(
+        "How to reach the people who make NetCloak, and help for NetCloak VPN until it "
+        "closes in early January 2027: known limits and how to report a problem.",
+        "How to reach the people who make NetCloak, and where to find what NetCloak VPN "
+        f"users need to know now that it closed on {VPN_CLOSED_ON}."),
     "eyebrow": "Support",
     "h1": "How to reach us.",
     "lede": ("One address for everything: hello@neuera.app, read by the people who build the "
-             "apps. Help for NetCloak VPN, until it closes, is below."),
-    "og": ("Support", "How to\nreach us.", "NetCloak Monitor, and NetCloak VPN\nuntil it closes."),
+             "apps. " + vpn_text("Help for NetCloak VPN, until it closes, is below.",
+                                 "What NetCloak VPN users need to know is below.")),
+    "og": ("Support", "How to\nreach us.",
+           vpn_text("NetCloak Monitor, and NetCloak VPN\nuntil it closes.",
+                    "NetCloak Monitor, and NetCloak VPN\nnow that it has closed.")),
     "body": [
         ("h2", "NetCloak Monitor"),
         ("p", "NetCloak Monitor is coming soon to Google Play and is not available yet. Questions "
               "about it are welcome at <a href=\"mailto:hello@neuera.app\">hello@neuera.app</a>."),
         ("h2", "NetCloak VPN"),
+    ] + vpn_text([
         ("p", "NetCloak VPN closes in early January 2027. The <a href=\"/vpn/\">closing "
               "notice</a> says what happens until then and what happens to your data. Until the "
               "last day, this is how to get help with it."),
@@ -792,7 +866,14 @@ PAGES["/support/"] = {
             "The <a href=\"/vpn/faq/\">VPN questions page</a> answers the sixteen questions we "
             "hear most.",
         ]),
-    ],
+    ], [
+        # Once it has closed, the help for a running app (limits, problem reports, "tap connect
+        # again") no longer applies.
+        ("p", f"NetCloak VPN closed on {VPN_CLOSED_ON}. The <a href=\"/vpn/\">closing "
+              "notice</a> says what happened to your data and where the privacy policy and terms "
+              "stay. Questions about it still go to "
+              "<a href=\"mailto:hello@neuera.app\">hello@neuera.app</a>."),
+    ]),
 }
 
 # ==================================================================================================
@@ -812,9 +893,9 @@ PLAY_AD_ID_HELP = "https://support.google.com/googleplay/answer/3405269"
 PROTON_FREE_MONEY = "https://protonvpn.com/blog/how-do-free-vpns-make-money"
 NORTON_FREE_SAFE = "https://us.norton.com/blog/vpn/are-free-vpns-safe"
 
-BLOG_TITLE = "Blog · NetCloak"
+BLOG_TITLE = "Blog: Plain Answers on WireGuard and Free VPNs · NetCloak"
 BLOG_DESC = ("Plain answers about WireGuard, what makes a VPN protocol safe, and how a free VPN "
-             "pays for itself. Written by the people who make NetCloak, dated, and kept current.")
+             "pays for itself. Written by the people who make NetCloak, and dated.")
 
 ARTICLES = {}
 
@@ -910,6 +991,8 @@ ARTICLES["/blog/what-is-wireguard/"] = {
             "large quantum computer. The protocol has an optional pre-shared key to add a "
             "quantum-resistant layer, which most consumer apps, NetCloak VPN included, do not use today.",
         ]),
+        ("link", "For what has been proved about the protocol, and where the real risk sits, "
+         "read ", "/blog/is-wireguard-safe/", "Is WireGuard safe?", ""),
         ("h2", "How NetCloak VPN uses it"),
         ("p", "NetCloak VPN ships the official WireGuard tunnel library for Android and nothing else: no "
               "config files to import, no QR codes, no second protocol to fall back to. When you tap "
@@ -960,6 +1043,9 @@ ARTICLES["/blog/is-wireguard-safe/"] = {
               "about every two minutes, so a compromised long-term key unlocks nothing that was "
               "captured before. Recorded ciphertext stays ciphertext. That is forward secrecy, and it "
               "is one of the properties the published proofs cover."),
+        ("link", "For how the handshake, the keys and roaming work on a phone, read ",
+         "/blog/what-is-wireguard/", "What is WireGuard, and what does it mean for your phone?",
+         ""),
         ("h2", "Why a small codebase is a safety feature"),
         ("p", "Proofs cover the design. Code review covers the implementation, and the implementation "
               "is small enough that it has actually been reviewed: a few thousand lines, accepted "
@@ -1019,8 +1105,8 @@ ARTICLES["/blog/is-wireguard-safe/"] = {
 
 ARTICLES["/blog/how-netcloak-stays-free/"] = {
     "title": "How a free VPN stays free, and what that costs you · NetCloak",
-    "desc": ("Free VPNs are paid for in one of three ways. Which one NetCloak VPN uses, exactly what the "
-             "ad company receives, why sessions are timed instead of capped, and what you give up."),
+    "desc": ("Free VPNs are paid for in one of three ways. Which one NetCloak VPN uses, what the ad "
+             "company gets, why sessions are timed, not capped, and what you give up."),
     "eyebrow": "Free, explained",
     "h1": "How a free VPN stays free, and what that costs you",
     "lede": ("Servers cost money. When a VPN charges nothing, someone is paying, and you deserve to "
