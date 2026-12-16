@@ -40,6 +40,10 @@ python3 site/build.py --ping        # after a deploy, tell IndexNow the sitemap 
 python3 site/build.py --screens=DIR # re-import the Monitor screens from DIR, then build
 python3 site/check_links.py         # every internal link and #anchor resolves
 python3 site/check_links.py --external  # and every external link answers
+python3 site/build.py --out=DIR     # build into DIR for review; the repository is not touched
+python3 site/build.py --out=DIR --vpn-closed  # preview the site once NetCloak VPN has closed
+python3 site/check_links.py --root=DIR  # check links in a site built with --out=DIR
+python3 site/test_build.py          # build both VPN states into temporary folders and check them
 ```
 
 The build runs on the Python 3.9 that ships with macOS.
@@ -73,6 +77,33 @@ sample data and say so.
 match `ServiceClosure.CLOSING_DATE` in the VPN app, which stops connecting at the start of that
 day. `VPN_LAST_DAY` is the day before. `VPN_CLOSE_DATE = None` shows a marked "to be announced"
 box instead.
+
+`VPN_CLOSED` beside it is the switch for the day the VPN has closed. While it is `False` the site
+says the VPN "closes in early January 2027". Every one of those sentences is written as
+`vpn_text(open, closed)` in `site/content.py` (or `C.vpn_text` in `site/build.py`): the home
+notice and closing box, the Monitor question "Is this the NetCloak VPN?", the `/vpn/` title,
+description, heading, facts box and body, the `/vpn/` Open Graph card, the banner and closing
+box on every `/vpn/` page, their descriptions, the note at the end of every article, About, and
+Support. With `VPN_CLOSED = True` they all read in the past tense.
+
+**The past-tense wording is a draft and has not been approved.** Read it in a preview
+(`python3 site/build.py --out=/tmp/closed --vpn-closed`, then serve `/tmp/closed`) and change it
+in the `vpn_text()` calls before flipping the switch.
+
+### Flipping the VPN switch (on or just after Friday, January 8, 2027)
+
+GitHub Pages has no build server, so the site cannot change by itself on the day.
+
+1. In `site/content.py`, set `VPN_CLOSED = True`.
+2. Run `python3 site/build.py` with PIL installed (and `PLEX_TTF_DIR`, as for any image change),
+   so `assets/img/og-vpn.png` and `assets/img/og-support.png` are redrawn with the closed
+   wording. `git status` should show no other image changed; restore any that did.
+3. Run `python3 site/build.py --check`, `python3 site/check_links.py` and
+   `python3 site/test_build.py`. The pages should pass
+   `grep -rlE "closes in|is closing|Install it|will come when" --include=index.html .`
+   with no output.
+4. Commit and push to `main` (a push is a deploy). Then run `python3 site/build.py` once more:
+   the sitemap and the articles' "Updated" dates read the new commit, so commit that too.
 
 ## Legal documents
 
@@ -108,8 +139,15 @@ four or more headings, its own Open Graph card, and lists it on `/blog/` newest 
 three launch articles cite wireguard.com, the Play VpnService policy and two published
 "are free VPNs safe" pieces; every external link is checked before a deploy.
 
+## Favicon
+
+`/favicon.ico` is written by the build from `assets/img/favicon-16.png` and `favicon-32.png`
+(PNG images in an ICO container), for clients that ask for it without reading the page's icon
+links.
+
 ## CI
 
-`.github/workflows/lighthouse.yml` runs `site/build.py --check`, `site/check_links.py`, and
+`.github/workflows/lighthouse.yml` runs `site/build.py --check`, `site/check_links.py`,
+`site/test_build.py`, and
 Lighthouse CI against `/`, `/vpn/` and `/vpn/faq/` on every push and pull request, asserting 0.95 or better
 on performance, accessibility, best practices and SEO.

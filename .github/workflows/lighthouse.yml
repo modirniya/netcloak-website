@@ -20,6 +20,9 @@ jobs:
       - name: Internal links and anchors resolve
         run: python3 site/check_links.py
 
+      - name: Both VPN states build (open now, closed after the closing date)
+        run: python3 site/test_build.py
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20

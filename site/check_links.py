@@ -3,6 +3,7 @@
 
     python3 site/check_links.py              # internal links and #anchors (fast, offline)
     python3 site/check_links.py --external   # also fetch every external http(s) link
+    python3 site/check_links.py --root=DIR   # check a site built with build.py --out=DIR
 
 Internal: each href/src that starts with "/" or "#" must name a file the repository serves
 (a directory means its index.html), and a #fragment must match an id on the target page.
@@ -19,7 +20,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urldefrag, urlparse
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--root=")),
+                  Path(__file__).resolve().parent.parent)).resolve()
 SKIP_DIRS = {".git", "site", "node_modules", ".github"}
 
 

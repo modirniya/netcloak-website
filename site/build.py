@@ -6,6 +6,10 @@
     python3 site/build.py --sync-legal  # refresh the mirrored legal documents, then build
     python3 site/build.py --ping        # after a deploy: tell IndexNow the sitemap changed
     python3 site/build.py --screens=DIR # import the Monitor screenshots from DIR, then build
+    python3 site/build.py --out=DIR [--vpn-closed]
+                                        # build into DIR instead of the repository, for review;
+                                        # --vpn-closed previews the site once NetCloak VPN has
+                                        # closed (content.VPN_CLOSED = True)
 
 Articles come from content.ARTICLES and land under /blog/. Output lands in the repository root,
 which is what GitHub Pages serves. Source is this file plus site/content.py. Standard library
@@ -24,17 +28,29 @@ import subprocess
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+# --out=DIR writes the site into DIR instead of the repository root (the repository is not
+# touched). --vpn-closed, allowed only with --out, previews the closed-VPN wording.
+_OUT_ARG = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--out=")), "")
+OUT = Path(_OUT_ARG).expanduser().resolve() if _OUT_ARG else ROOT
+if "--vpn-closed" in sys.argv:
+    if OUT == ROOT:
+        raise SystemExit("--vpn-closed is a preview: give --out=DIR. To publish the closed "
+                         "wording, set VPN_CLOSED = True in site/content.py.")
+    os.environ["NETCLOAK_PREVIEW_VPN_CLOSED"] = "1"
+elif OUT == ROOT and os.environ.get("NETCLOAK_PREVIEW_VPN_CLOSED") == "1":
+    raise SystemExit("NETCLOAK_PREVIEW_VPN_CLOSED is set: unset it, or build with --out=DIR.")
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import content as C  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
 CHECK = "--check" in sys.argv
 _changed: list[str] = []
 PAGES: list[dict] = []   # every indexable page, in the order it was built
 
 
 def write(rel: str, text: str) -> None:
-    path = ROOT / rel
+    path = OUT / rel
     if path.exists() and path.read_text(encoding="utf-8") == text:
         return
     _changed.append(rel)
@@ -44,7 +60,7 @@ def write(rel: str, text: str) -> None:
 
 
 def write_bytes(rel: str, data: bytes) -> None:
-    path = ROOT / rel
+    path = OUT / rel
     if path.exists() and path.read_bytes() == data:
         return
     _changed.append(rel)
@@ -125,9 +141,13 @@ def layout(*, path: str, title: str, description: str, body: str,
            ld: list[dict] | None = None, og: str = "og-home.png",
            canonical: str | None = None, nav_current: str = "",
            in_sitemap: bool = True, extra_head: str = "", crumb: str = "",
-           crumb_parent: tuple[str, str] | None = None, og_type: str = "website") -> str:
+           crumb_parent: tuple[str, str] | None = None, og_type: str = "website",
+           noindex: bool = False) -> str:
+    """noindex: a page search engines should not keep (the 404): robots noindex, no canonical."""
     url = C.SITE + path
     canon = canonical or url
+    canon_tag = "" if noindex else f'<link rel="canonical" href="{e(canon)}">\n'
+    robots = "noindex" if noindex else "index,follow,max-image-preview:large"
     blocks = [ld_org(), ld_website()] + list(ld or [])
     if crumb:
         blocks.append(ld_breadcrumb(path, crumb, crumb_parent))
@@ -156,8 +176,7 @@ def layout(*, path: str, title: str, description: str, body: str,
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(description)}">
-<link rel="canonical" href="{e(canon)}">
-<meta name="robots" content="index,follow,max-image-preview:large">
+{canon_tag}<meta name="robots" content="{robots}">
 {verify}<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1210">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F7F4">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
@@ -289,13 +308,13 @@ a{color:var(--accent-ink);text-decoration:underline;text-decoration-thickness:1p
 a:hover{text-decoration-thickness:2px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
 img{max-width:100%;height:auto}
-h1,h2,h3{text-wrap:balance;line-height:1.12;margin:0;letter-spacing:-.02em;font-weight:600}
+h1,h2,h3{text-wrap:balance;line-height:1.12;margin:0;letter-spacing:-.02em;font-weight:600;overflow-wrap:break-word}
 h1{font-size:clamp(32px,5vw,50px)}
 h2{font-size:clamp(24px,3.2vw,32px)}
 h3{font-size:18px;letter-spacing:-.01em}
 p{margin:0}
 .wrap{max-width:var(--wrap);margin-inline:auto}
-.prose{max-width:var(--measure)}
+.prose{max-width:var(--measure);overflow-wrap:break-word}
 .eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);margin:0 0 12px}
 .lede{font-size:18px;color:var(--ink-2);max-width:var(--measure)}
 .skip{position:absolute;left:-9999px;top:0;background:var(--accent);color:var(--on-accent);padding:10px 16px;z-index:20;text-decoration:none}
@@ -304,7 +323,8 @@ p{margin:0}
 /* header */
 .site-head{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--ground) 86%,transparent);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad)}
-.bar{max-width:var(--wrap);margin-inline:auto;min-height:64px;display:flex;flex-wrap:wrap;align-items:center;gap:0 20px}
+.bar{max-width:var(--wrap);margin-inline:auto;min-height:64px;display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;
+  reading-flow:flex-visual} /* on a phone the nav wraps below "Coming soon"; Tab follows what is seen */
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:17px;letter-spacing:-.01em}
 .brand img{border-radius:8px}
 .site-nav{display:flex;gap:18px;margin-left:auto;font-size:15px}
@@ -324,6 +344,7 @@ p{margin:0}
 section{max-width:var(--wrap);margin-inline:auto;padding-block:56px;border-bottom:1px solid var(--line)}
 section:last-of-type{border-bottom:0}
 .hero{display:grid;grid-template-columns:1.15fr 1fr;gap:40px;align-items:center;padding-block:56px 64px}
+.hero>*{min-width:0}
 .hero .sub{margin-top:16px}
 .hero .actions{margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .small{font-size:13px;color:var(--ink-3);margin-top:14px}
@@ -343,11 +364,11 @@ section:last-of-type{border-bottom:0}
 
 /* content blocks */
 .grid{display:grid;gap:16px;margin-top:24px}
-.grid.three{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.grid.three{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
 .panel{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:grid;gap:8px;align-content:start}
 .panel h3{font-size:16px}
 .panel p{color:var(--ink-2);font-size:15px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:24px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px;margin-top:24px}
 .tile{border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:6px;background:var(--raised)}
 .tile .n{font:500 32px/1 var(--mono);letter-spacing:-.02em}
 .tile .n small{font-size:14px;color:var(--ink-3);margin-left:6px;letter-spacing:0}
@@ -377,7 +398,7 @@ section:last-of-type{border-bottom:0}
 /* download page */
 .facts{display:grid;grid-template-columns:max-content 1fr;gap:10px 22px;margin:22px 0 0;font-size:15px;max-width:var(--measure)}
 .facts dt{color:var(--ink-3);font:500 13px/1.6 var(--mono)}
-.facts dd{margin:0}
+.facts dd{margin:0;overflow-wrap:anywhere}
 
 /* legal mirror */
 .legal{max-width:var(--measure)}
@@ -388,10 +409,11 @@ section:last-of-type{border-bottom:0}
 .legal .version-banner,.legal .document-header,.legal .doc-actions{display:none}
 .legal table{border-collapse:collapse;width:100%;font-size:14px}
 .legal td,.legal th{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.legal a,.legal code,.legal td{overflow-wrap:anywhere}
 
 /* content pages */
-.crumbs{max-width:var(--wrap);margin:18px auto -34px;font:400 13px/1.4 var(--mono);color:var(--ink-3);display:flex;gap:10px}
-.crumbs a{color:var(--ink-3);text-decoration:none}
+.crumbs{max-width:var(--wrap);margin:15px auto -37px;font:400 13px/1.4 var(--mono);color:var(--ink-3);display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+.crumbs a{color:var(--ink-3);text-decoration:none;padding-block:3px}
 .crumbs a:hover{color:var(--ink);text-decoration:underline}
 .page-hero{padding-block:48px 8px;border-bottom:0}
 .page-hero .lede{margin-top:14px}
@@ -436,7 +458,7 @@ section:last-of-type{border-bottom:0}
 .fig{margin:0;display:grid;gap:10px;justify-items:center;text-align:center;align-content:start}
 .fig figcaption{font-size:13px;color:var(--ink-3);max-width:30ch}
 .shot{display:block;width:100%;max-width:300px;height:auto;border-radius:20px;border:1px solid var(--line-strong);box-shadow:0 24px 60px -30px rgba(0,0,0,.6);background:#fbf8ff}
-.steps{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.steps{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}
 .step{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:10px;align-content:start}
 .step .n{font:500 13px/1 var(--mono);color:var(--accent-ink);letter-spacing:.08em}
 .step p{color:var(--ink-2);font-size:15px}
@@ -470,7 +492,7 @@ section:last-of-type{border-bottom:0}
   .hero{grid-template-columns:1fr;gap:28px}
   .two-col{grid-template-columns:1fr}
   .shots{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .crumbs{margin-bottom:-26px}
+  .crumbs{margin-bottom:-29px}
   .foot-grid{grid-template-columns:1fr 1fr}
   html{scroll-padding-top:116px}
   .site-nav{order:3;width:100%;margin:0 0 8px;gap:20px;overflow-x:auto;font-size:14px;white-space:nowrap}
@@ -507,6 +529,12 @@ def build_home() -> None:
     keeps = "".join(f"<li>{e(i)}</li>" for i in C.KEEPS["items"])
     faq = "".join(
         f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in C.MONITOR_FAQ)
+    home_closing = C.vpn_text(
+        f'<p>Using NetCloak VPN? It closes in {e(C.VPN_CLOSES)}. The\n'
+        f'  <a href="{C.VPN_PATH}">closing notice</a> covers what happens until then, your data, '
+        f'and support.</p>',
+        f'<p>Used NetCloak VPN? It closed on {e(C.VPN_CLOSED_ON)}. The '
+        f'<a href="{C.VPN_PATH}">closing notice</a> covers your data and support.</p>')
     body = f"""
 <p class="notice-bar">{e(C.VPN_NOTICE[0])} <a href="{C.VPN_PATH}">{e(C.VPN_NOTICE[1])}</a>.</p>
 
@@ -572,8 +600,7 @@ def build_home() -> None:
     <p>{e(H['status'])}</p>
     <p>Questions until then: <a href="mailto:{C.ORG['email']}">{C.ORG['email']}</a>.</p>
   </div>
-  <div class="closing"><p>Using NetCloak VPN? It closes in {e(C.VPN_CLOSES)}. The
-  <a href="{C.VPN_PATH}">closing notice</a> covers what happens until then, your data, and support.</p></div>
+  <div class="closing">{home_closing}</div>
 </section>
 """
     write("index.html", layout(
@@ -586,6 +613,8 @@ def build_vpn() -> None:
     tbd = '<span class="tbd">Exact date to be announced on this page</span>'
     closes, last_day = ((e(C.VPN_CLOSE_DATE), e(C.VPN_LAST_DAY)) if C.VPN_CLOSE_DATE
                         else (e(C.VPN_CLOSES[0].upper() + C.VPN_CLOSES[1:]), tbd))
+    until_then = C.vpn_text(
+        "      <dt>Until then</dt><dd>The app works as it does today</dd>\n", "")
     body = f"""
 <section class="hero page-hero" style="grid-template-columns:1fr">
   <div>
@@ -593,10 +622,9 @@ def build_vpn() -> None:
     <h1>{e(V['h1'])}</h1>
     <p class="lede">{e(V['lede'])}</p>
     <dl class="facts">
-      <dt>Closes</dt><dd>{closes}</dd>
+      <dt>{C.vpn_text("Closes", "Closed")}</dt><dd>{closes}</dd>
       <dt>Last day</dt><dd>{last_day}</dd>
-      <dt>Until then</dt><dd>The app works as it does today</dd>
-      <dt>Support</dt><dd><a href="mailto:{C.ORG['email']}">{C.ORG['email']}</a></dd>
+{until_then}      <dt>Support</dt><dd><a href="mailto:{C.ORG['email']}">{C.ORG['email']}</a></dd>
       <dt>Privacy and terms</dt><dd><a href="{C.LEGAL_HUB}">legal.neuera.app/netcloak/</a></dd>
     </dl>
   </div>
@@ -648,14 +676,20 @@ def mode_tiles() -> str:
 
 def vpn_closing_block() -> str:
     """Where the VPN pages used to ask for an install: the closing notice instead."""
-    return (f'<div class="closing"><p><strong>NetCloak VPN closes in {e(C.VPN_CLOSES)}.</strong> '
-            f'The <a href="{C.VPN_PATH}">closing notice</a> covers what happens until then, your '
-            f'data, and support. The NetCloak name moves to <a href="/">{e(C.MONITOR)}</a>, a '
-            f'different app, {e(C.AVAILABILITY[0].lower() + C.AVAILABILITY[1:])}.</p></div>')
+    return C.vpn_text(
+        f'<div class="closing"><p><strong>NetCloak VPN closes in {e(C.VPN_CLOSES)}.</strong> '
+        f'The <a href="{C.VPN_PATH}">closing notice</a> covers what happens until then, your '
+        f'data, and support. The NetCloak name moves to <a href="/">{e(C.MONITOR)}</a>, a '
+        f'different app, {e(C.AVAILABILITY[0].lower() + C.AVAILABILITY[1:])}.</p></div>',
+        f'<div class="closing"><p><strong>NetCloak VPN closed on {e(C.VPN_CLOSED_ON)}.</strong> '
+        f'The <a href="{C.VPN_PATH}">closing notice</a> covers your data and support. The '
+        f'NetCloak name has moved to <a href="/">{e(C.MONITOR)}</a>, a different app, '
+        f'{e(C.AVAILABILITY[0].lower() + C.AVAILABILITY[1:])}.</p></div>')
 
 
 def vpn_banner() -> str:
-    return (f'<p class="notice-bar inline">NetCloak VPN closes in {e(C.VPN_CLOSES)}. '
+    said = C.vpn_text(f"closes in {e(C.VPN_CLOSES)}", f"closed on {e(C.VPN_CLOSED_ON)}")
+    return (f'<p class="notice-bar inline">NetCloak VPN {said}. '
             f'<a href="{C.VPN_PATH}">Read the closing notice</a>.</p>')
 
 
@@ -723,7 +757,9 @@ BLOG_PATH = "/blog/"
 # Closes every article: the VPN they describe is closing, and the name has moved on.
 ARTICLE_NOTE = (
     f'<aside class="closing"><p class="eyebrow">About NetCloak</p><p>NetCloak VPN, which this '
-    f'article describes, closes in {e(C.VPN_CLOSES)}; the <a href="{C.VPN_PATH}">closing '
+    f'article describes, '
+    + C.vpn_text(f"closes in {e(C.VPN_CLOSES)}", f"closed on {e(C.VPN_CLOSED_ON)}")
+    + f'; the <a href="{C.VPN_PATH}">closing '
     f'notice</a> has the details. The NetCloak name now belongs to <a href="/">{e(C.MONITOR)}</a>, '
     f'an Android app that shows which apps run and use data in the background. '
     f'{e(C.AVAILABILITY)}.</p></aside>')
@@ -904,8 +940,8 @@ def build_404() -> None:
     <div class="actions">
       <a class="btn btn-primary" href="/">Home</a>
       <a class="btn btn-ghost" href="{C.VPN_PATH}">NetCloak VPN notice</a>
-      <a class="btn btn-ghost" href="/privacy/">Privacy Policy</a>
-      <a class="btn btn-ghost" href="/terms/">Terms of Use</a>
+      <a class="btn btn-ghost" href="{C.MONITOR_PRIVACY_PATH}">Privacy Policy</a>
+      <a class="btn btn-ghost" href="/terms/">VPN Terms of Use</a>
       <a class="btn btn-ghost" href="{C.LEGAL_HUB}">Legal hub</a>
     </div>
   </div>
@@ -914,7 +950,7 @@ def build_404() -> None:
     write("404.html", layout(
         path="/404.html", title=C.NOT_FOUND_TITLE,
         description="That page does not exist on netcloak.app.", body=body,
-        og="og-home.png", in_sitemap=False))
+        og="og-home.png", in_sitemap=False, noindex=True))
 
 
 # ==================================================================================================
@@ -1023,6 +1059,27 @@ def build_icons() -> None:
     write_bytes("favicon.png", png_bytes(src.resize((64, 64), Image.LANCZOS)))
 
 
+def build_favicon_ico() -> None:
+    """/favicon.ico for clients that ask for it without reading the page's icon links: the 16
+    and 32 px PNG icons wrapped in an ICO container (PNG entries, standard library only)."""
+    import struct
+    images = []
+    for name in ("favicon-16.png", "favicon-32.png"):
+        data = (OUT / "assets/img" / name).read_bytes()
+        if data[:8] != b"\x89PNG\r\n\x1a\n":
+            raise SystemExit(f"favicon.ico: assets/img/{name} is not a PNG")
+        width, height = struct.unpack(">II", data[16:24])
+        images.append((width, height, data))
+    header = struct.pack("<HHH", 0, 1, len(images))
+    offset = len(header) + 16 * len(images)
+    entries, blobs = b"", b""
+    for width, height, data in images:
+        entries += struct.pack("<BBBBHHII", width % 256, height % 256, 0, 0, 1, 32, len(data),
+                               offset + len(blobs))
+        blobs += data
+    write_bytes("favicon.ico", header + entries + blobs)
+
+
 def font(name: str, size: int):
     from PIL import ImageFont
     p = TTF_CACHE / name
@@ -1084,10 +1141,14 @@ def build_og() -> None:
         C.AVAILABILITY,
         "What your phone did\nwhile you weren’t\nusing it.",
         "See which apps run and use data in the\nbackground. Nothing leaves your phone."))
-    write_bytes("assets/img/og-vpn.png", og_card(
-        "NetCloak VPN",
-        "NetCloak VPN\nis closing.",
-        f"It stops working in {C.VPN_CLOSES}.\nSupport, privacy policy and terms stay."))
+    # The /vpn/ share card follows VPN_CLOSED like the page; the closed lines are DRAFT wording.
+    write_bytes("assets/img/og-vpn.png", og_card(*C.vpn_text(
+        ("NetCloak VPN",
+         "NetCloak VPN\nis closing.",
+         f"It stops working in {C.VPN_CLOSES}.\nSupport, privacy policy and terms stay."),
+        ("NetCloak VPN",
+         "NetCloak VPN\nhas closed.",
+         f"It stopped working on {C.VPN_CLOSED_ON}.\nSupport, privacy policy and terms stay."))))
     for path, P in C.PAGES.items():
         eyebrow, headline, sub = P["og"]
         write_bytes(f"assets/img/{og_name(path)}", og_card(eyebrow, headline, sub))
@@ -1113,10 +1174,15 @@ def main() -> int:
     for arg in sys.argv:
         if arg.startswith("--screens="):
             import_screens(arg.split("=", 1)[1])
+    if OUT != ROOT and not CHECK:
+        # A review build gets the committed images and fonts, so its pages render.
+        import shutil
+        shutil.copytree(ROOT / "assets", OUT / "assets", dirs_exist_ok=True)
     check_css(CSS)
     write("assets/site.css", CSS)
     write(".nojekyll", "")
     build_icons()
+    build_favicon_ico()
     build_og()
     build_home()
     build_vpn()
