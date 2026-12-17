@@ -1,7 +1,7 @@
 # netcloak.app
 
 The site for NetCloak Monitor ("NetCloak: App & Data Monitor"), an Android app by NeuEra Apps
-that is coming soon to Google Play, and the closing notice for NetCloak VPN, the free WireGuard®
+on Google Play (`app.netcloak.monitor`), and the closing notice for NetCloak VPN, the free WireGuard®
 VPN that closes in early January 2027.
 Static HTML on GitHub Pages, served from `main` at the repository root, custom domain
 `netcloak.app` (see `CNAME`). No framework, no analytics, no third-party requests.
@@ -15,8 +15,7 @@ site/legal_cache/    the mirrored VPN Privacy Policy and Terms of Use, and Monit
                      Policy, committed
 assets/site.css      generated stylesheet
 assets/fonts/        IBM Plex Sans (variable) and IBM Plex Mono, latin subsets, OFL
-assets/img/          app icon at every size, Open Graph cards, the Google Play badge (unused
-                     until Monitor is on Google Play)
+assets/img/          app icon at every size, Open Graph cards, the Google Play badge
 assets/img/monitor/  the Monitor screens on the home page (WebP, sample data)
 index.html           NetCloak Monitor
 vpn/                 the VPN closing notice, and the VPN's own pages under it
@@ -67,9 +66,10 @@ sitemap.
 
 ## NetCloak Monitor copy
 
-Facts only, and "Coming soon to Google Play" until the listing is live: no Play badge or Play
-link for Monitor before then. The rules are at the top of `site/content.py`. The screens show
-sample data and say so.
+Facts only. The app is on Google Play: `MONITOR_PLAY_URL` in `site/content.py` is the listing,
+and every surface that says where to get the app says `AVAILABILITY` and links there. The home
+page and the header link to it, the home page with the unmodified Play badge. The rules are at
+the top of `site/content.py`. The screens show sample data and say so.
 
 ## NetCloak VPN closing date
 

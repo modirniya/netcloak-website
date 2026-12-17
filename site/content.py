@@ -2,11 +2,11 @@
 
 build.py turns this into HTML. Edit here, never the generated files.
 
-The site is about NetCloak Monitor, an Android app that is not on Google Play yet, and it keeps
-the closing notice and the pages of NetCloak VPN, which closes in early January 2027.
+The site is about NetCloak Monitor, an Android app on Google Play, and it keeps the closing
+notice and the pages of NetCloak VPN, which closes in early January 2027.
 
-Copy rules for NetCloak Monitor: facts only. Say "Coming soon to Google Play" and never anything
-that reads as available today. Never "antivirus", "cleaner", "booster", "fix battery" or
+Copy rules for NetCloak Monitor: facts only. Say "Available on Google Play" (AVAILABILITY) and
+link the listing (MONITOR_PLAY_URL). Never "antivirus", "cleaner", "booster", "fix battery" or
 "remove this app". Do not frame it as a privacy product and do not claim end-to-end
 encryption. Name no price and no paid plan. Screens show sample data and are captioned so.
 
@@ -80,14 +80,19 @@ MONITOR = "NetCloak Monitor"
 MONITOR_PLAY_TITLE = "NetCloak: App & Data Monitor"
 MONITOR_SHORT = ("See which apps run and use data in the background. "
                  "Nothing leaves your phone.")
-# Never a link to Google Play until the listing is live. When it is, add the listing URL here
-# and change AVAILABILITY; until then every surface says exactly this.
-AVAILABILITY = "Coming soon to Google Play"
+# The live Google Play listing. Every surface that says where to get the app says AVAILABILITY
+# and, where it can hold a link, links here.
+MONITOR_PACKAGE = "app.netcloak.monitor"
+MONITOR_PLAY_URL = f"https://play.google.com/store/apps/details?id={MONITOR_PACKAGE}"
+AVAILABILITY = "Available on Google Play"
+# The same, for the middle of a sentence, with "Google Play" linked to the listing.
+PLAY_LINK = f"<a href=\"{MONITOR_PLAY_URL}\">Google Play</a>"
+AVAILABLE_LINKED = f"available on {PLAY_LINK}"
 
 HOME_TITLE = "NetCloak: App & Data Monitor for Android"
 HOME_DESC = (
     "See which apps run and use data in the background while you are not using your phone. "
-    "NetCloak Monitor for Android is coming soon to Google Play."
+    "NetCloak Monitor for Android is available on Google Play."
 )
 
 HOME = {
@@ -99,8 +104,7 @@ HOME = {
         "deletes after about 10 and 90 days. Each morning it shows what ran and used data "
         "overnight, set against your usual night."
     ),
-    "status": "In testing now. No release date yet; this page will link to the listing when it "
-              "is live.",
+    "status": "For Android 10 or later.",
 }
 
 # The VPN notice at the top of the home page, for people who arrive from the VPN app.
@@ -220,9 +224,9 @@ MONITOR_FAQ = [
      "off for it, and one button in settings deletes everything it has recorded."),
     ("Which phones will it run on?",
      "Android phones running Android 10 or later."),
-    ("When can I get it?",
-     "NetCloak Monitor is coming soon to Google Play. It is being tested on real phones now and "
-     "has no release date yet. This page will link to the listing once it is live."),
+    ("Where can I get it?",
+     "On Google Play, where it is listed as “NetCloak: App & Data Monitor”. The button on this "
+     "page opens the listing."),
     ("Is this the NetCloak VPN?",
      vpn_text("No. NetCloak Monitor is a separate app. NetCloak VPN closes in early January "
               "2027; the closing notice has the details.",
@@ -318,8 +322,8 @@ VPN = {
         ("p", "The NetCloak name " + vpn_text("moves", "has moved")
               + " to <a href=\"/\">NetCloak Monitor</a>, a different Android "
               "app that shows which apps run and use data in the background. It is not an update "
-              "to the VPN, and you don’t need it for anything above. It is coming soon to Google "
-              "Play."),
+              "to the VPN, and you don’t need it for anything above. It is "
+              + AVAILABLE_LINKED + "."),
         ("h2", "The VPN’s own pages"),
         ("p", vpn_text("Until the last day, these pages still describe how NetCloak VPN works:",
                        "These pages describe NetCloak VPN as it was before it closed:")),
@@ -789,8 +793,8 @@ PAGES["/about/"] = {
               + "</a>. The name now "
               "belongs to <a href=\"/\">NetCloak Monitor</a>, an Android app that keeps the "
               "record of what your apps do in the background after Android deletes it, and shows "
-              "you each morning what ran and used data overnight. It is coming soon to Google "
-              "Play."),
+              "you each morning what ran and used data overnight. It is "
+              + AVAILABLE_LINKED + "."),
         ("h2", "The other apps"),
         ("dl", [
             ("Kalum", "International calling. <a href=\"https://kalum.app/\">kalum.app</a>"),
@@ -823,8 +827,8 @@ PAGES["/support/"] = {
                     "NetCloak Monitor, and NetCloak VPN\nnow that it has closed.")),
     "body": [
         ("h2", "NetCloak Monitor"),
-        ("p", "NetCloak Monitor is coming soon to Google Play and is not available yet. Questions "
-              "about it are welcome at <a href=\"mailto:hello@neuera.app\">hello@neuera.app</a>."),
+        ("p", "NetCloak Monitor is " + AVAILABLE_LINKED + ". Questions about it are welcome at "
+              "<a href=\"mailto:hello@neuera.app\">hello@neuera.app</a>."),
         ("h2", "NetCloak VPN"),
     ] + vpn_text([
         ("p", "NetCloak VPN closes in early January 2027. The <a href=\"/vpn/\">closing "

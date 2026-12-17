@@ -209,7 +209,7 @@ def layout(*, path: str, title: str, description: str, body: str,
       <span>{e(C.NAME)}</span>
     </a>
     <nav class="site-nav" aria-label="Main">{nav_links}</nav>
-    <a class="btn btn-ghost btn-sm" href="/#soon">Coming soon</a>
+    <a class="btn btn-ghost btn-sm" href="{C.MONITOR_PLAY_URL}">Get the app</a>
   </div>
 </header>
 <main id="main">
@@ -219,7 +219,7 @@ def layout(*, path: str, title: str, description: str, body: str,
   <div class="foot-grid">
     <div>
       <p class="foot-brand">{e(C.MONITOR)}</p>
-      <p class="foot-note">{e(C.MONITOR_SHORT)} For Android. {e(C.AVAILABILITY)}.</p>
+      <p class="foot-note">{e(C.MONITOR_SHORT)} For Android. Available on {C.PLAY_LINK}.</p>
     </div>
     <div>
       <p class="foot-h">NetCloak Monitor</p>
@@ -324,7 +324,7 @@ p{margin:0}
 .site-head{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--ground) 86%,transparent);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad)}
 .bar{max-width:var(--wrap);margin-inline:auto;min-height:64px;display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;
-  reading-flow:flex-visual} /* on a phone the nav wraps below "Coming soon"; Tab follows what is seen */
+  reading-flow:flex-visual} /* on a phone the nav wraps below "Get the app"; Tab follows what is seen */
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:17px;letter-spacing:-.01em}
 .brand img{border-radius:8px}
 .site-nav{display:flex;gap:18px;margin-left:auto;font-size:15px}
@@ -338,7 +338,8 @@ p{margin:0}
 .btn-ghost{border:1px solid var(--line-strong);color:var(--ink)}
 .btn-ghost:hover{border-color:var(--accent);transform:translateY(-1px)}
 .btn-sm{padding:8px 13px;min-height:40px;font-size:14px;flex-shrink:0}
-.badge-link{display:inline-block;line-height:0}
+.badge-link{display:inline-block;line-height:0;margin-inline:-12px} /* the official artwork's clear space: the badge's edges line up with the text and the next button */
+.badge-link img{max-width:none}
 
 /* sections */
 section{max-width:var(--wrap);margin-inline:auto;padding-block:56px;border-bottom:1px solid var(--line)}
@@ -513,6 +514,13 @@ def shot(stem: str, alt: str, eager: bool = False) -> str:
             f'width="{SHOT_W}" height="{SHOT_H}"{load}>')
 
 
+def play_badge() -> str:
+    """The official Google Play badge, unmodified, linking to the Monitor listing."""
+    return (f'<a class="badge-link" href="{C.MONITOR_PLAY_URL}"><img '
+            f'src="/assets/img/google-play-badge.png" alt="Get it on Google Play" width="194" '
+            f'height="75"></a>')
+
+
 def build_home() -> None:
     H = C.HOME
     S = C.SCREENS
@@ -545,10 +553,11 @@ def build_home() -> None:
     <p class="lede sub">{e(H['sub'])}</p>
     <p class="body">{e(H['body'])}</p>
     <div class="actions">
-      <a class="btn btn-primary" href="#how">How it works</a>
+      {play_badge()}
+      <a class="btn btn-ghost" href="#how">How it works</a>
       <a class="btn btn-ghost" href="#screens">See the screens</a>
     </div>
-    <p class="small">{e(C.MONITOR_PLAY_TITLE)} · Android · {e(H['status'])}</p>
+    <p class="small">{e(C.MONITOR_PLAY_TITLE)} · {e(H['status'])}</p>
   </div>
   <figure class="fig">{shot(hero_stem, hero_alt, eager=True)}<figcaption>Illustration with sample data.</figcaption></figure>
 </section>
@@ -593,12 +602,13 @@ def build_home() -> None:
   <div class="faq">{faq}</div>
 </section>
 
-<section id="soon">
+<section id="get">
   <p class="eyebrow">Availability</p>
   <h2>{e(C.AVAILABILITY)}.</h2>
   <div class="stack">
     <p>{e(H['status'])}</p>
-    <p>Questions until then: <a href="mailto:{C.ORG['email']}">{C.ORG['email']}</a>.</p>
+    <p>{play_badge()}</p>
+    <p>Questions: <a href="mailto:{C.ORG['email']}">{C.ORG['email']}</a>.</p>
   </div>
   <div class="closing">{home_closing}</div>
 </section>
@@ -680,11 +690,11 @@ def vpn_closing_block() -> str:
         f'<div class="closing"><p><strong>NetCloak VPN closes in {e(C.VPN_CLOSES)}.</strong> '
         f'The <a href="{C.VPN_PATH}">closing notice</a> covers what happens until then, your '
         f'data, and support. The NetCloak name moves to <a href="/">{e(C.MONITOR)}</a>, a '
-        f'different app, {e(C.AVAILABILITY[0].lower() + C.AVAILABILITY[1:])}.</p></div>',
+        f'different app, {C.AVAILABLE_LINKED}.</p></div>',
         f'<div class="closing"><p><strong>NetCloak VPN closed on {e(C.VPN_CLOSED_ON)}.</strong> '
         f'The <a href="{C.VPN_PATH}">closing notice</a> covers your data and support. The '
         f'NetCloak name has moved to <a href="/">{e(C.MONITOR)}</a>, a different app, '
-        f'{e(C.AVAILABILITY[0].lower() + C.AVAILABILITY[1:])}.</p></div>')
+        f'{C.AVAILABLE_LINKED}.</p></div>')
 
 
 def vpn_banner() -> str:
@@ -761,8 +771,8 @@ ARTICLE_NOTE = (
     + C.vpn_text(f"closes in {e(C.VPN_CLOSES)}", f"closed on {e(C.VPN_CLOSED_ON)}")
     + f'; the <a href="{C.VPN_PATH}">closing '
     f'notice</a> has the details. The NetCloak name now belongs to <a href="/">{e(C.MONITOR)}</a>, '
-    f'an Android app that shows which apps run and use data in the background. '
-    f'{e(C.AVAILABILITY)}.</p></aside>')
+    f'an Android app that shows which apps run and use data in the background, '
+    f'{C.AVAILABLE_LINKED}.</p></aside>')
 
 
 def slug(text: str) -> str:
