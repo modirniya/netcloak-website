@@ -2,7 +2,7 @@
 
 The site for NetCloak Monitor ("NetCloak: App & Data Monitor"), an Android app by NeuEra Apps
 on Google Play (`app.netcloak.monitor`), and the closing notice for NetCloak VPN, the free WireGuard®
-VPN that closes in early January 2027.
+VPN that closed on January 8, 2027.
 Static HTML on GitHub Pages, served from `main` at the repository root, custom domain
 `netcloak.app` (see `CNAME`). No framework, no analytics, no third-party requests.
 
@@ -18,7 +18,7 @@ assets/fonts/        IBM Plex Sans (variable) and IBM Plex Mono, latin subsets, 
 assets/img/          app icon at every size, Open Graph cards, the Google Play badge
 assets/img/monitor/  the Monitor screens on the home page (WebP, sample data)
 index.html           NetCloak Monitor
-vpn/                 the VPN closing notice, and the VPN's own pages under it
+vpn/                 the VPN closing notice, what its server kept, and redirects from its old pages
 about/, support/, blog/, privacy/, terms/, 404.html  generated pages
 monitor/privacy/     NetCloak Monitor's privacy policy, mirrored like the VPN's
 download/, faq/, how-it-works/, no-account/, transparency/, wireguard/
@@ -40,7 +40,7 @@ python3 site/build.py --screens=DIR # re-import the Monitor screens from DIR, th
 python3 site/check_links.py         # every internal link and #anchor resolves
 python3 site/check_links.py --external  # and every external link answers
 python3 site/build.py --out=DIR     # build into DIR for review; the repository is not touched
-python3 site/build.py --out=DIR --vpn-closed  # preview the site once NetCloak VPN has closed
+python3 site/build.py --out=DIR --vpn-closed  # the same site: NetCloak VPN has closed
 python3 site/check_links.py --root=DIR  # check links in a site built with --out=DIR
 python3 site/test_build.py          # build both VPN states into temporary folders and check them
 ```
@@ -78,36 +78,15 @@ match `ServiceClosure.CLOSING_DATE` in the VPN app, which stops connecting at th
 day. `VPN_LAST_DAY` is the day before. `VPN_CLOSE_DATE = None` shows a marked "to be announced"
 box instead.
 
-`VPN_CLOSED` beside it is the switch for the day the VPN has closed. While it is `False` the site
-says the VPN "closes in early January 2027". Every one of those sentences is written as
-`vpn_text(open, closed)` in `site/content.py` (or `C.vpn_text` in `site/build.py`): the home
-notice and closing box, the Monitor question "Is this the NetCloak VPN?", the `/vpn/` title,
-description, heading, facts box and body, the `/vpn/` Open Graph card, the banner and closing
-box on every `/vpn/` page, their descriptions, the note at the end of every article, About, and
-Support. With `VPN_CLOSED = True` they all read in the past tense.
+`VPN_CLOSED` beside it is `True` since the VPN closed. Every sentence about the closing is written
+as `vpn_text(open, closed)` in `site/content.py` (or `C.vpn_text` in `site/build.py`), and the
+second text is what the site says now.
 
 The switch also retires the four pages in `VPN_RETIRED` (how it works, no account, questions,
 WireGuard): each becomes a redirect to `/vpn/`, and the old addresses that led to them go straight
 there. The closing notice and `/vpn/transparency/` stay.
 
-The past-tense wording and the list of retired pages were approved on 2026-12-16. To read them
-before the day: `python3 site/build.py --out=/tmp/closed --vpn-closed`, then serve `/tmp/closed`.
-
-### Flipping the VPN switch (on or just after Friday, January 8, 2027)
-
-GitHub Pages has no build server, so the site cannot change by itself on the day.
-
-1. In `site/content.py`, set `VPN_CLOSED = True`.
-2. Run `python3 site/build.py` with PIL installed (and `PLEX_TTF_DIR`, as for any image change),
-   so `assets/img/og-vpn.png` and `assets/img/og-support.png` are redrawn with the closed
-   wording. `git status` should show no other image changed; restore any that did. Delete the
-   share cards of the four retired pages (`assets/img/og-vpn-how-it-works.png` and so on).
-3. Run `python3 site/build.py --check`, `python3 site/check_links.py` and
-   `python3 site/test_build.py`. The pages should pass
-   `grep -rlE "closes in|is closing|Install it|will come when" --include=index.html .`
-   with no output.
-4. Commit and push to `main` (a push is a deploy). Then run `python3 site/build.py` once more:
-   the sitemap and the articles' "Updated" dates read the new commit, so commit that too.
+The past-tense wording and the list of retired pages were approved on 2026-12-16.
 
 ## Legal documents
 
@@ -129,8 +108,8 @@ Add an entry to `PAGES` in `site/content.py` (title, description, eyebrow, h1, l
 `og` tuple for the share card, and a list of blocks). The build renders it, adds a breadcrumb
 and BreadcrumbList schema, draws its Open Graph card, and lists it in the sitemap. Pages under
 `/vpn/` also get the closing banner and a NetCloak VPN crumb. The header nav is `NAV`.
-`/vpn/faq/` is driven by `FAQ_ITEMS` and the home page questions by `MONITOR_FAQ`; each one's
-visible text and FAQPage schema come from the same list, so they cannot drift apart.
+The home page questions are driven by `MONITOR_FAQ`; the visible text and the FAQPage schema come
+from the same list, so they cannot drift apart.
 
 ## Adding an article
 
