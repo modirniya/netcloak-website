@@ -37,7 +37,7 @@ jobs:
           npx --yes @lhci/cli@0.14.0 autorun \
             --collect.url=http://127.0.0.1:8080/ \
             --collect.url=http://127.0.0.1:8080/vpn/ \
-            --collect.url=http://127.0.0.1:8080/vpn/faq/ \
+            --collect.url=http://127.0.0.1:8080/vpn/transparency/ \
             --collect.numberOfRuns=1 \
             --collect.settings.preset=desktop \
             --assert.assertions.categories:performance=error:minScore=0.95 \

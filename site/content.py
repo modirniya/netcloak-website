@@ -54,9 +54,8 @@ VPN_CLOSED_ON = "January 8, 2027"
 # and push: every sentence that says the VPN "closes in early January 2027", the /vpn/ share
 # card included, then reads in the past tense. README, "Flipping the VPN switch", has the steps.
 #
-# DRAFT, NOT YET APPROVED: the past-tense wording (the second text of every vpn_text() call
-# here and in build.py) is a draft awaiting approval. Do not set VPN_CLOSED = True until it
-# has been approved; change the wording here if it is not.
+# The past-tense wording (the second text of every vpn_text() call here and in build.py) was
+# approved on 2026-12-16. The same switch retires four VPN pages: see VPN_RETIRED.
 VPN_CLOSED = False
 
 # A preview build of the closed state (build.py --preview-closed=DIR) sets this variable. It
@@ -67,7 +66,7 @@ if _os.environ.get("NETCLOAK_PREVIEW_VPN_CLOSED") == "1":
 
 
 def vpn_text(open_text, closed_text):
-    """open_text while NetCloak VPN runs; closed_text (DRAFT wording) once VPN_CLOSED is True.
+    """open_text while NetCloak VPN runs; closed_text once VPN_CLOSED is True.
     Works for strings, tuples and lists of blocks alike."""
     return closed_text if VPN_CLOSED else open_text
 
@@ -163,8 +162,8 @@ READS = {
     "h2": "Android’s own record, and one switch to allow it.",
     "items": [
         ("Usage access",
-         "The one permission it asks for. You turn it on in Android’s settings, and you can "
-         "turn it off there at any time."),
+         "The one permission it needs. You turn it on in Android’s settings, and you can turn "
+         "it off there at any time. The optional morning note also asks to send notifications."),
         ("About 10 days of app activity",
          "Every background run and wake-up, and when the screen was on and off. Android keeps "
          "this for about 10 days; the app keeps its copy after that."),
@@ -195,11 +194,13 @@ NOT_DO = {
 
 KEEPS = {
     "eyebrow": "Where the record lives",
-    "h2": "Nothing leaves your phone.",
+    "h2": "Nothing leaves your phone unless you send it.",
     "items": [
         "The record is kept in the app’s own storage on your phone.",
         "The app has no internet permission, so Android does not let it send anything.",
         "Android backups are off for the app.",
+        "You can send the record yourself: as a file locked with your own passphrase, or as a "
+        "summary you copy into an AI app. Each happens only when you tap it.",
         "“Delete all history” in settings removes everything it has recorded. Android’s own "
         "short record is not affected.",
     ],
@@ -220,8 +221,9 @@ MONITOR_FAQ = [
      "opens that page. After that it records on its own, and you open it when you want to know "
      "something."),
     ("Does it send my data anywhere?",
-     "No. The record stays on your phone. The app has no internet permission, Android backups are "
-     "off for it, and one button in settings deletes everything it has recorded."),
+     "No. The app has no internet permission and Android backups are off for it, so the record "
+     "stays on your phone unless you send it yourself, as a file locked with your passphrase or "
+     "a summary for an AI app. One button in settings deletes everything it has recorded."),
     ("Which phones will it run on?",
      "Android phones running Android 10 or later."),
     ("Where can I get it?",
@@ -265,7 +267,6 @@ MODES = [
     ("sprint", "Sprint", 20, "4×", "Four times the speed for a quick job."),
 ]
 
-# Every vpn_text(open, closed) pair: the closed text is DRAFT wording (see VPN_CLOSED).
 VPN_TITLE = vpn_text("NetCloak VPN Is Closing in Early January 2027 · NetCloak",
                      f"NetCloak VPN Closed on {VPN_CLOSED_ON} · NetCloak")
 VPN_DESC = vpn_text(
@@ -324,9 +325,9 @@ VPN = {
               "app that shows which apps run and use data in the background. It is not an update "
               "to the VPN, and you don’t need it for anything above. It is "
               + AVAILABLE_LINKED + "."),
-        ("h2", "The VPN’s own pages"),
-        ("p", vpn_text("Until the last day, these pages still describe how NetCloak VPN works:",
-                       "These pages describe NetCloak VPN as it was before it closed:")),
+        ("h2", vpn_text("The VPN’s own pages", "The VPN’s own page")),
+    ] + vpn_text([
+        ("p", "Until the last day, these pages still describe how NetCloak VPN works:"),
         ("ul", [
             "<a href=\"/vpn/how-it-works/\">How sessions work</a>",
             "<a href=\"/vpn/transparency/\">What the server keeps</a>",
@@ -334,7 +335,10 @@ VPN = {
             "<a href=\"/vpn/no-account/\">No account</a>",
             "<a href=\"/vpn/wireguard/\">WireGuard on Android</a>",
         ]),
-    ],
+    ], [
+        ("link", "One page describes NetCloak VPN as it was before it closed: ",
+         "/vpn/transparency/", "What the server kept", "."),
+    ]),
 }
 
 # ---------------------------------------------------------------------------------------
@@ -351,6 +355,14 @@ REDIRECTS = {
     "/transparency/": "/vpn/transparency/",
     "/faq/": "/vpn/faq/",
 }
+
+# The VPN's own pages that end with it. While the VPN runs they are ordinary pages in PAGES. With
+# VPN_CLOSED = True they leave the site: each becomes a redirect to the closing notice, and the old
+# addresses above that led to them go straight there. /vpn/ and /vpn/transparency/ stay.
+VPN_RETIRED = ["/vpn/how-it-works/", "/vpn/no-account/", "/vpn/faq/", "/vpn/wireguard/"]
+if VPN_CLOSED:
+    REDIRECTS = {old: VPN_PATH if new in VPN_RETIRED else new for old, new in REDIRECTS.items()}
+    REDIRECTS.update({path: VPN_PATH for path in VPN_RETIRED})
 
 # ---------------------------------------------------------------------------------------
 # 404
@@ -474,8 +486,7 @@ PAGES["/vpn/how-it-works/"] = {
               "pretending."),
         ("p", "How often an ad is required is a setting we control remotely, and it can be "
               "zero. When it is zero, extensions are granted without one. When it is one, every "
-              "extension asks for one. We publish the current state on the transparency page "
-              "whenever it changes."),
+              "extension asks for one."),
         ("h2", "Why a session can end early"),
         ("p", "The server, not the app, owns expiry, and it ends a session before its time in "
               "six situations. Each one frees the server for someone else:"),
@@ -594,7 +605,10 @@ PAGES["/vpn/transparency/"] = {
     "lede": ("This page is the privacy policy with the lawyers’ sentences taken out. Nothing here "
              "says less than the policy, and nothing here says more."),
     "og": ("Transparency", "What we keep,\nand for how long.", "Every field, every log, every third party,\nand what we cannot see."),
-    "body": [
+    "body": vpn_text([], [
+        ("p", f"NetCloak VPN closed on {VPN_CLOSED_ON}. This page stays as it read while the VPN "
+              "ran: it lists everything the server kept."),
+    ]) + [
         ("keep",),
         ("qa", "Are there any free no log VPNs?",
          "We do not use the phrase, because every VPN keeps something while you are connected; "
@@ -618,8 +632,9 @@ PAGES["/vpn/transparency/"] = {
              "quota and the app does not show it."),
             ("Mode", "Marathon, Balanced or Sprint."),
         ]),
-        ("p", "The row is deleted when the session ends, for any of the reasons on the "
-              "<a href=\"/vpn/how-it-works/\">how it works</a> page."),
+        ("p", "The row is deleted when the session ends"
+              + vpn_text(", for any of the reasons on the "
+                         "<a href=\"/vpn/how-it-works/\">how it works</a> page.", ".")),
         ("h2", "Logs, and the two-day rule"),
         ("p", "Our server writes operational logs: which requests arrived, which were refused by "
               "the rate limiter, which sessions were created and reclaimed. Those logs contain "
@@ -729,7 +744,7 @@ FAQ_ITEMS = [
      "without an app and a provider. NetCloak supplies both."),
     ("Is using a VPN illegal in the US?",
      "No. Using a VPN is legal in the United States, Canada, the European Union and most "
-     "countries. A few countries restrict or ban them; NetCloak is not distributed in those. "
+     "countries. A few countries restrict or ban them, so check the rules where you are. "
      "What you do through a VPN is subject to the same laws as what you do without one."),
     # Ours.
     ("Why is there only one server?",
@@ -880,8 +895,13 @@ PAGES["/support/"] = {
     ]),
 }
 
+if VPN_CLOSED:
+    for _path in VPN_RETIRED:
+        del PAGES[_path]
+
 # ==================================================================================================
-# Blog — three launch articles. Each answers a question the search results pose and links to the
+# Blog. Three articles about WireGuard and free VPNs, and two about NetCloak Monitor's subject,
+# marked "about": "monitor" so they end with a note about that app and not about the VPN. Each answers a question the search results pose and links to the
 # product page it supports. Blocks are the same kinds PAGES uses; "p" text is raw HTML so a source
 # can be linked inline where a fact is not ours.
 # ==================================================================================================
@@ -895,19 +915,30 @@ NOISE_URL = "https://noiseprotocol.org/"
 PLAY_VPN_POLICY = "https://support.google.com/googleplay/android-developer/answer/12564964"
 PLAY_AD_ID_HELP = "https://support.google.com/googleplay/answer/3405269"
 PROTON_FREE_MONEY = "https://protonvpn.com/blog/how-do-free-vpns-make-money"
+PIXEL_DATA_USAGE = "https://support.google.com/pixelphone/answer/2819524?hl=en"
+PIXEL_DATA_SAVER = "https://support.google.com/pixelphone/answer/7055392?hl=en"
+PIXEL_ADAPTIVE = "https://support.google.com/pixelphone/answer/7015477?hl=en"
+PIXEL_BATTERY_APPS = "https://support.google.com/pixelphone/answer/6090599?hl=en"
+PIXEL_BATTERY_LIFE = "https://support.google.com/pixelphone/answer/6090612?hl=en"
+GALAXY_DATA_USAGE = "https://www.samsung.com/us/support/answer/ANS10002914/"
+ANDROID_DOZE = "https://developer.android.com/training/monitoring-device-state/doze-standby"
+ANDROID_STANDBY = "https://developer.android.com/topic/performance/appstandby"
+ANDROID_USAGE_EVENTS = ("https://developer.android.com/reference/android/app/usage/"
+                        "UsageStatsManager")
+ANDROID_NETWORK_STATS = ("https://developer.android.com/reference/android/app/usage/"
+                         "NetworkStatsManager")
 NORTON_FREE_SAFE = "https://us.norton.com/blog/vpn/are-free-vpns-safe"
 
-BLOG_TITLE = "Blog: Plain Answers on WireGuard and Free VPNs · NetCloak"
-BLOG_DESC = ("Plain answers about WireGuard, what makes a VPN protocol safe, and how a free VPN "
-             "pays for itself. Written by the people who make NetCloak, and dated.")
+BLOG_TITLE = "Blog: Android in the Background, WireGuard, VPNs · NetCloak"
+BLOG_DESC = ("Plain answers about what Android phones do in the background, WireGuard, and how a "
+             "free VPN pays for itself. By the people who make NetCloak, and dated.")
 
 ARTICLES = {}
 
 ARTICLES["/blog/what-is-wireguard/"] = {
     "title": "What is WireGuard, and what does it mean for your phone? · NetCloak",
-    "desc": ("WireGuard is a VPN protocol and the software that implements it. What that means on "
-             "an Android phone: battery, roaming between wifi and mobile, and the one thing an app "
-             "has to watch for."),
+    "desc": ("WireGuard is a VPN protocol and its software. What that means on an Android phone: "
+             "battery, moving between wifi and mobile, and what an app must watch."),
     "eyebrow": "WireGuard, explained",
     "h1": "What is WireGuard, and what does it mean for your phone?",
     "lede": ("Most explanations of WireGuard® were written for people running servers. This one is "
@@ -1002,16 +1033,19 @@ ARTICLES["/blog/what-is-wireguard/"] = {
               "config files to import, no QR codes, no second protocol to fall back to. When you tap "
               "connect, the app generates a fresh key for that session, the server hands back the "
               "tunnel settings, and the tunnel is up. When the session ends the key is thrown away. "
-              "The rest of what the app does around the tunnel, the timed sessions and the clock, is "
-              "described on the <a href=\"/vpn/wireguard/\">WireGuard page</a> and "
-              "<a href=\"/vpn/how-it-works/\">how it works</a>."),
+              + vpn_text(
+                  "The rest of what the app does around the tunnel, the timed sessions and the "
+                  "clock, is described on the <a href=\"/vpn/wireguard/\">WireGuard page</a> and "
+                  "<a href=\"/vpn/how-it-works/\">how it works</a>.",
+                  "What the server kept is on the <a href=\"/vpn/transparency/\">transparency "
+                  "page</a>.")),
     ],
 }
 
 ARTICLES["/blog/is-wireguard-safe/"] = {
     "title": "Is WireGuard safe? · NetCloak",
     "desc": ("Yes, for what it is designed to do. What safe means for a VPN protocol, what has been "
-             "proved about WireGuard, and the specific limits the project itself publishes."),
+             "proved about WireGuard, and the limits it publishes."),
     "eyebrow": "WireGuard, examined",
     "h1": "Is WireGuard safe?",
     "lede": ("Yes, for what it is designed to do, and with specific limits. Here is what has been "
@@ -1200,8 +1234,164 @@ ARTICLES["/blog/how-netcloak-stays-free/"] = {
          "by ads, and the limit is a clock you can see, not a cap you cannot."),
         ("h2", "What we keep"),
         ("keep",),
-        ("p", "The field-by-field version is on the <a href=\"/vpn/transparency/\">transparency page</a>, "
-              "and the session mechanics, including every reason a session can end early, are on "
-              "<a href=\"/vpn/how-it-works/\">how it works</a>."),
+        ("p", "The field-by-field version is on the <a href=\"/vpn/transparency/\">transparency page</a>"
+              + vpn_text(
+                  ", and the session mechanics, including every reason a session can end early, are "
+                  "on <a href=\"/vpn/how-it-works/\">how it works</a>.", ".")),
+    ],
+}
+
+ARTICLES["/blog/which-apps-use-background-data-android/"] = {
+    "about": "monitor",
+    "title": "How to see which apps use background data on Android · NetCloak",
+    "desc": ("Where Android shows the data each app uses, on a Pixel and on a Galaxy, what those "
+             "screens leave out, and how to limit background data."),
+    "eyebrow": "Background data, explained",
+    "h1": "How to see which apps use data in the background on Android",
+    "lede": ("Android already counts every app’s data. Here is where to find the count, what it "
+             "doesn’t tell you, and what you can change."),
+    "published": "2026-12-16",
+    "og": ("Background data, explained", "Which apps use data\nin the background?",
+           "Where Android shows it, what it leaves out,\nand what you can change."),
+    "body": [
+        ("p", "Open Android’s settings and look for data usage: there is a screen that lists your "
+              "apps by how much data each one used. The names of the menus depend on who made the "
+              "phone. That screen gives you totals. It is less help with the question most people "
+              "start from, which is what happened while the phone was lying on a table."),
+        ("h2", "On a Pixel"),
+        ("p", f'Google’s <a href="{PIXEL_DATA_USAGE}">steps for a Pixel</a> are: open Settings, tap '
+              f'Network &amp; internet, then SIMs, then App data usage. Pick the period at the top. '
+              f'The list below the graph shows how much each app used.'),
+        ("h2", "On a Samsung Galaxy"),
+        ("p", f'Samsung’s <a href="{GALAXY_DATA_USAGE}">steps for a Galaxy</a> are: open Settings, '
+              f'tap Connections, then Data usage, then Mobile data usage or Wi-Fi data usage. Look at '
+              f'both. A phone at home moves most of its background data over Wi-Fi, so the mobile '
+              f'figure alone can miss it.'),
+        ("h2", "What background data is"),
+        ("p", "Foreground data is what an app moves while you are using it. Background data is the "
+              "rest: mail arriving, photos backing up, a podcast downloading, an app refreshing "
+              "itself so that it is ready when you open it. Most of it is work you asked for. A large "
+              "number is a reason to look, not proof that something is wrong."),
+        ("h2", "What the settings screens leave out"),
+        ("ul", [
+            "<strong>When it happened.</strong> You get a total for a period. You can’t tell a "
+            "steady trickle from one large transfer at 3 am.",
+            "<strong>What is usual.</strong> 200 MB means little until you know whether that app "
+            "moves 20 or 400 on an ordinary night.",
+            "<strong>Last season.</strong> Android deletes its per-app data record after about 90 "
+            "days, so there is nothing older to compare with.",
+        ]),
+        ("p", f'The detail exists underneath. Android <a href="{ANDROID_NETWORK_STATS}">records '
+              f'network use in blocks of time</a> and can tell foreground from background. On the '
+              f'phones we have tested the blocks are two hours long.'),
+        ("h2", "How to limit it"),
+        ("ul", [
+            f'<strong>Data Saver.</strong> On a Pixel it is under Network &amp; internet. It lets '
+            f'<a href="{PIXEL_DATA_SAVER}">most apps get background data only over Wi-Fi</a>, and you '
+            f'can exempt an app that needs mobile data.',
+            f'<strong>Samsung’s version.</strong> Data saver sits on the Data usage page, next to '
+            f'“Allowed networks for apps”, which sets whether an app may use Wi-Fi, mobile data or '
+            f'whichever is available.',
+            f'<strong>Background use, per app.</strong> On a Pixel, an app’s App battery usage page '
+            f'has an <a href="{PIXEL_ADAPTIVE}">“Allow background usage”</a> setting. Google '
+            f'recommends keeping it on Optimized.',
+        ]),
+        ("p", "Every limit has a cost. An app that can’t use data in the background can’t tell you "
+              "about a message until you open it. Change one app at a time, and give it a few days."),
+        ("qa", "Why does an app use data when I’m not using it?",
+         "To sync, back up, download updates and receive notifications. Android batches much of "
+         "that work while the phone is idle and lets it through in short windows."),
+        ("qa", "Does background data count towards my plan?",
+         "Yes, when it goes over mobile data. Over Wi-Fi it doesn’t. Your carrier may also count "
+         f'differently from the phone, so <a href="{PIXEL_DATA_USAGE}">Google suggests checking with '
+         "the carrier</a> for the figure that matters to your plan."),
+        ("h2", "How NetCloak Monitor shows it"),
+        ("p", "We make an app for the part the settings leave out. NetCloak Monitor copies Android’s "
+              "own record once a day and shows, each morning, which apps used data with the screen "
+              "off, in two-hour blocks, next to your usual night. It needs one permission, usage "
+              "access, and it has no internet permission. It doesn’t limit or stop any app: a tap "
+              "opens Android’s own page for it, and you decide there."),
+        ("link", "If the battery is what made you look, read ", "/blog/battery-lower-in-the-morning/",
+         "Why is my phone’s battery lower in the morning?", ""),
+    ],
+}
+
+ARTICLES["/blog/battery-lower-in-the-morning/"] = {
+    "about": "monitor",
+    "title": "Why is my phone’s battery lower in the morning? · NetCloak",
+    "desc": ("What an Android phone does while you sleep: how it saves power, what still runs, how "
+             "to find the apps behind a big overnight drop, and what to change."),
+    "eyebrow": "Overnight, explained",
+    "h1": "Why is my phone’s battery lower in the morning?",
+    "lede": ("Because a sleeping phone isn’t off. Some drop is normal. Here is what Android does "
+             "overnight, and how to tell an ordinary night from an odd one."),
+    "published": "2026-12-16",
+    "og": ("Overnight, explained", "Why is my battery\nlower in the morning?",
+           "What Android does while you sleep, and how to\ntell an ordinary night from an odd one."),
+    "body": [
+        ("p", "A phone left unplugged overnight keeps its radios on, checks for messages and lets "
+              "apps catch up now and then. All of that uses some battery. What matters is whether "
+              "last night’s drop was bigger than your phone’s usual one, and if so, what was "
+              "running."),
+        ("h2", "What Android does while you sleep"),
+        ("p", f'When a phone is unplugged, lying still and has had its screen off for a while, '
+              f'Android enters a state called <a href="{ANDROID_DOZE}">Doze</a>. Apps lose network '
+              f'access, and their syncs, jobs and ordinary alarms wait. Every so often Android opens '
+              f'a short maintenance window, lets the waiting work run, and goes back to sleep. The '
+              f'longer the phone lies still, the further apart those windows get.'),
+        ("p", f'Apps you rarely open are held back further. Android sorts apps into '
+              f'<a href="{ANDROID_STANDBY}">groups by how recently and how often you use them</a>, '
+              f'and the less you use one, the less it may run. Phone makers can set their own rules '
+              f'for this, so two phones with the same apps can have different nights.'),
+        ("h2", "What still runs"),
+        ("ul", [
+            "<strong>Messages.</strong> An urgent message can wake an app briefly, even in Doze.",
+            "<strong>Your alarm clock.</strong> Android leaves Doze shortly before it rings.",
+            "<strong>Anything that moves or lights the phone.</strong> Picking it up or turning on "
+            "the screen ends Doze, and apps go back to normal until it settles again.",
+            "<strong>Apps you have exempted.</strong> If you turned off battery optimization for an "
+            f'app, <a href="{PIXEL_ADAPTIVE}">it can run more while you’re not using it</a>.',
+        ]),
+        ("p", "Charging changes the picture. These limits are for a phone on battery; once it is "
+              "plugged in, waiting apps are free to work. A busy night on the charger is often just "
+              "the backlog being cleared."),
+        ("h2", "How to see what used the battery"),
+        ("p", f'Android keeps its own battery figures per app. On a Pixel, '
+              f'<a href="{PIXEL_BATTERY_APPS}">open Settings, tap Battery, then Battery usage, then '
+              f'View by apps</a>. Look in the morning, before a day’s use is mixed in. Other phones '
+              f'have a similar page under Battery, with other names.'),
+        ("h2", "Ordinary reasons for a bigger drop"),
+        ("ul", [
+            f'<strong>A recent update.</strong> Google says a Pixel can '
+            f'<a href="{PIXEL_BATTERY_APPS}">use a little more than usual after a software '
+            f'update</a>, while it finishes setting up. Give it a few days.',
+            f'<strong>A new or reset phone.</strong> The same page says it can take a few weeks for '
+            f'the battery to adapt to how you use the phone.',
+            f'<strong>The always-on display.</strong> Google lists '
+            f'<a href="{PIXEL_BATTERY_LIFE}">turning it off</a> among the ways to make a charge last.',
+            "<strong>One app with a lot to do.</strong> A photo backup after a day out, or a large "
+            "download, can fill one night and be gone the next.",
+        ]),
+        ("h2", "What to change, if anything"),
+        ("p", "Compare a few nights before you change a setting. One bad night usually has a one-off "
+              "cause. If the same app is busy night after night and you rarely open it, open its "
+              "page in Android’s settings and check that its battery use is set to Optimized, which "
+              "is what Google recommends for all apps. Then watch the next few nights to see whether "
+              "it made a difference."),
+        ("qa", "How much battery should a phone lose overnight?",
+         "There is no single figure. It depends on the phone, the age of the battery, the signal and "
+         "your apps. Your own usual night is the better yardstick: a drop well above it is worth a "
+         "look, whatever the number."),
+        ("h2", "How NetCloak Monitor helps"),
+        ("p", "We make an app that keeps that comparison for you. Each morning NetCloak Monitor shows "
+              "how far the battery dropped overnight, which apps ran and used data, and the "
+              "notifications that arrived, next to your usual night. It doesn’t show battery use per "
+              "app, because Android doesn’t give apps that number; the Battery usage page above "
+              "does. Android keeps its record of app activity for about 10 days (its documentation "
+              f'promises <a href="{ANDROID_USAGE_EVENTS}">only a few</a>); the app copies it once a '
+              "day, so last night is still there when you look. It has no internet permission."),
+        ("link", "To follow the data instead of the battery, read ",
+         "/blog/which-apps-use-background-data-android/",
+         "How to see which apps use data in the background on Android", ""),
     ],
 }

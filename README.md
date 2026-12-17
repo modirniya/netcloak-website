@@ -60,9 +60,9 @@ build server. Run `--check` before committing so the tree and the source agree.
 ## Redirects
 
 GitHub Pages cannot answer with an HTTP 301. Every moved address in `REDIRECTS` in
-`site/content.py` gets a page with an instant meta refresh, a canonical link to the new address
-and `noindex`, which search engines treat as a permanent redirect. Redirect pages are not in the
-sitemap.
+`site/content.py` gets a page with an instant meta refresh and a canonical link to the new
+address, which search engines treat as a permanent redirect. They carry no `noindex`, which would
+contradict the canonical. Redirect pages are not in the sitemap.
 
 ## NetCloak Monitor copy
 
@@ -86,9 +86,12 @@ description, heading, facts box and body, the `/vpn/` Open Graph card, the banne
 box on every `/vpn/` page, their descriptions, the note at the end of every article, About, and
 Support. With `VPN_CLOSED = True` they all read in the past tense.
 
-**The past-tense wording is a draft and has not been approved.** Read it in a preview
-(`python3 site/build.py --out=/tmp/closed --vpn-closed`, then serve `/tmp/closed`) and change it
-in the `vpn_text()` calls before flipping the switch.
+The switch also retires the four pages in `VPN_RETIRED` (how it works, no account, questions,
+WireGuard): each becomes a redirect to `/vpn/`, and the old addresses that led to them go straight
+there. The closing notice and `/vpn/transparency/` stay.
+
+The past-tense wording and the list of retired pages were approved on 2026-12-16. To read them
+before the day: `python3 site/build.py --out=/tmp/closed --vpn-closed`, then serve `/tmp/closed`.
 
 ### Flipping the VPN switch (on or just after Friday, January 8, 2027)
 
@@ -97,7 +100,8 @@ GitHub Pages has no build server, so the site cannot change by itself on the day
 1. In `site/content.py`, set `VPN_CLOSED = True`.
 2. Run `python3 site/build.py` with PIL installed (and `PLEX_TTF_DIR`, as for any image change),
    so `assets/img/og-vpn.png` and `assets/img/og-support.png` are redrawn with the closed
-   wording. `git status` should show no other image changed; restore any that did.
+   wording. `git status` should show no other image changed; restore any that did. Delete the
+   share cards of the four retired pages (`assets/img/og-vpn-how-it-works.png` and so on).
 3. Run `python3 site/build.py --check`, `python3 site/check_links.py` and
    `python3 site/test_build.py`. The pages should pass
    `grep -rlE "closes in|is closing|Install it|will come when" --include=index.html .`
@@ -136,8 +140,10 @@ the same blocks `PAGES` uses. Paragraph text is raw HTML so a source can be link
 The build renders the article with an `Article` schema (whose `dateModified` is the same
 value the sitemap uses), a Home › Blog › title breadcrumb, a contents list once there are
 four or more headings, its own Open Graph card, and lists it on `/blog/` newest first. The
-three launch articles cite wireguard.com, the Play VpnService policy and two published
-"are free VPNs safe" pieces; every external link is checked before a deploy.
+articles cite wireguard.com, Google's and Samsung's help pages, the Android developer
+documentation and two published "are free VPNs safe" pieces; every external link is checked before
+a deploy. An article about NetCloak Monitor's subject sets `"about": "monitor"`, so it ends with a
+note about that app instead of the VPN's closing.
 
 ## Favicon
 
@@ -149,5 +155,5 @@ links.
 
 `.github/workflows/lighthouse.yml` runs `site/build.py --check`, `site/check_links.py`,
 `site/test_build.py`, and
-Lighthouse CI against `/`, `/vpn/` and `/vpn/faq/` on every push and pull request, asserting 0.95 or better
+Lighthouse CI against `/`, `/vpn/` and `/vpn/transparency/` on every push and pull request, asserting 0.95 or better
 on performance, accessibility, best practices and SEO.
