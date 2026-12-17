@@ -650,7 +650,8 @@ def build_vpn() -> None:
 
 def build_redirects() -> None:
     """One page per moved address: an instant meta refresh plus a canonical link, the closest a
-    static host gets to an HTTP 301. Not listed in the sitemap."""
+    static host gets to an HTTP 301. Not listed in the sitemap, and no robots noindex: it would
+    contradict the canonical, and could keep the old address from passing on to the new one."""
     for old, new in C.REDIRECTS.items():
         target = C.SITE + new
         write(old.strip("/") + "/index.html", f"""<!doctype html>
@@ -660,7 +661,6 @@ def build_redirects() -> None:
 <title>Moved · {e(C.NAME)}</title>
 <link rel="canonical" href="{e(target)}">
 <meta http-equiv="refresh" content="0; url={e(new)}">
-<meta name="robots" content="noindex">
 <script>location.replace({json.dumps(new)} + location.hash)</script>
 </head>
 <body>
@@ -764,7 +764,7 @@ def build_pages() -> None:
 
 BLOG_PATH = "/blog/"
 
-# Closes every article: the VPN they describe is closing, and the name has moved on.
+# Closes the articles about the VPN: it is closing, and the name has moved on.
 ARTICLE_NOTE = (
     f'<aside class="closing"><p class="eyebrow">About NetCloak</p><p>NetCloak VPN, which this '
     f'article describes, '
@@ -773,6 +773,13 @@ ARTICLE_NOTE = (
     f'notice</a> has the details. The NetCloak name now belongs to <a href="/">{e(C.MONITOR)}</a>, '
     f'an Android app that shows which apps run and use data in the background, '
     f'{C.AVAILABLE_LINKED}.</p></aside>')
+
+
+# Closes the articles about NetCloak Monitor's subject ("about": "monitor").
+MONITOR_NOTE = (
+    f'<aside class="closing"><p class="eyebrow">About NetCloak Monitor</p><p>'
+    f'<a href="/">{e(C.MONITOR)}</a> is an Android app that shows which apps run and use data in '
+    f'the background. It is {C.AVAILABLE_LINKED}.</p></aside>')
 
 
 def slug(text: str) -> str:
@@ -828,7 +835,7 @@ def build_blog() -> None:
 <article class="prose">
 <section style="padding-block:0;border-bottom:0">
 {body_html}
-{ARTICLE_NOTE}
+{MONITOR_NOTE if A.get("about") == "monitor" else ARTICLE_NOTE}
 </section>
 </article>
 """
@@ -1151,7 +1158,7 @@ def build_og() -> None:
         C.AVAILABILITY,
         "What your phone did\nwhile you weren’t\nusing it.",
         "See which apps run and use data in the\nbackground. Nothing leaves your phone."))
-    # The /vpn/ share card follows VPN_CLOSED like the page; the closed lines are DRAFT wording.
+    # The /vpn/ share card follows VPN_CLOSED like the page.
     write_bytes("assets/img/og-vpn.png", og_card(*C.vpn_text(
         ("NetCloak VPN",
          "NetCloak VPN\nis closing.",
@@ -1163,7 +1170,7 @@ def build_og() -> None:
         eyebrow, headline, sub = P["og"]
         write_bytes(f"assets/img/{og_name(path)}", og_card(eyebrow, headline, sub))
     write_bytes("assets/img/og-blog.png", og_card(
-        "Blog", "Plain answers,\ndated.", "WireGuard explained, what makes a protocol safe,\nand how a free VPN pays for itself."))
+        "Blog", "Plain answers,\ndated.", "What your phone does overnight, WireGuard\nexplained, and how a free VPN pays for itself."))
     for path, A in C.ARTICLES.items():
         eyebrow, headline, sub = A["og"]
         write_bytes(f"assets/img/{og_name(path)}", og_card(eyebrow, headline, sub))

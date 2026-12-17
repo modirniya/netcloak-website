@@ -33,8 +33,6 @@ OPEN_ONLY = [
 NEVER = ["Install it", "will come when"]
 # Descriptions longer than this are cut off in search results.
 DESC_MAX = 160
-# These two articles' snippets wait on a decision about the articles themselves.
-DESC_EXEMPT = {"/blog/what-is-wireguard/", "/blog/is-wireguard-safe/"}
 
 
 def build(out: Path, closed: bool) -> None:
@@ -102,7 +100,7 @@ class BothStates(unittest.TestCase):
             for path, text in state.items():
                 m = re.search(r'<meta name="description" content="([^"]*)">', text)
                 url = path.removesuffix("index.html")
-                if not m or url in DESC_EXEMPT:
+                if not m:
                     continue
                 self.assertLessEqual(len(html.unescape(m.group(1))), DESC_MAX, url)
 
@@ -110,6 +108,38 @@ class BothStates(unittest.TestCase):
         page = self.open["/404.html"]
         self.assertIn('<meta name="robots" content="noindex">', page)
         self.assertNotIn('rel="canonical"', page)
+
+    def redirect_target(self, page: str) -> str | None:
+        m = re.search(r'<meta http-equiv="refresh" content="0; url=([^"]+)">', page)
+        return m.group(1) if m else None
+
+    def test_redirects_are_followed_in_one_step(self) -> None:
+        for state in (self.open, self.closed):
+            found = 0
+            for path, text in state.items():
+                target = self.redirect_target(text)
+                if target is None:
+                    continue
+                found += 1
+                self.assertNotIn("noindex", text, path)
+                self.assertIn(f'<link rel="canonical" href="{C.SITE}{target}">', text, path)
+                self.assertIsNone(self.redirect_target(state[f"{target}index.html"]),
+                                  f"{path} redirects to another redirect")
+            self.assertGreaterEqual(found, 6)
+
+    def test_closing_retires_four_vpn_pages(self) -> None:
+        sitemap = (self.closed_dir / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertEqual(len(C.VPN_RETIRED), 4)
+        for url in C.VPN_RETIRED:
+            self.assertEqual(self.redirect_target(self.closed[f"{url}index.html"]), C.VPN_PATH)
+            self.assertNotIn(f"{C.SITE}{url}<", sitemap)
+            for path, text in self.closed.items():
+                self.assertNotIn(f'href="{url}"', text, f"{path} links to a retired page")
+            if not C.VPN_CLOSED:
+                self.assertIsNone(self.redirect_target(self.open[f"{url}index.html"]), url)
+        for url in ("/vpn/", "/vpn/transparency/"):
+            self.assertIn(f"{C.SITE}{url}<", sitemap)
+            self.assertIsNone(self.redirect_target(self.closed[f"{url}index.html"]), url)
 
 
 if __name__ == "__main__":
