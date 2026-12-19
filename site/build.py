@@ -101,6 +101,26 @@ def ld_website() -> dict:
     }
 
 
+def ld_app() -> dict:
+    # Free to install; no price or paid plan is named (copy rules in content.py).
+    return {
+        "@context": "https://schema.org",
+        "@type": "MobileApplication",
+        "@id": f"{C.SITE}/#app",
+        "name": C.MONITOR_PLAY_TITLE,
+        "alternateName": C.MONITOR,
+        "description": C.MONITOR_SHORT,
+        "url": C.SITE + "/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Android 10 or later",
+        "installUrl": C.MONITOR_PLAY_URL,
+        "sameAs": [C.MONITOR_PLAY_URL],
+        "image": f"{C.SITE}/assets/img/icon-512.png",
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        "publisher": {"@id": f"{C.SITE}/#organization"},
+    }
+
+
 def ld_breadcrumb(path: str, label: str, parent: tuple[str, str] | None = None) -> dict:
     items = [{"@type": "ListItem", "position": 1, "name": "Home", "item": C.SITE + "/"}]
     if parent:
@@ -615,7 +635,7 @@ def build_home() -> None:
 """
     write("index.html", layout(
         path="/", title=C.HOME_TITLE, description=C.HOME_DESC, body=body,
-        ld=[ld_faq(C.MONITOR_FAQ)], og="og-home.png", nav_current="/"))
+        ld=[ld_app(), ld_faq(C.MONITOR_FAQ)], og="og-home.png", nav_current="/"))
 
 
 def build_vpn() -> None:
