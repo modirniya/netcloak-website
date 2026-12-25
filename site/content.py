@@ -30,7 +30,8 @@ ORG = {
     "name": "NeuEra Apps",
     "legalName": "NeuEra Apps LLC",
     "email": "hello@neuera.app",
-    "url": "https://neuera.app/",
+    # The company's working address. neuera.app itself does not answer over HTTPS.
+    "url": "https://legal.neuera.app/",
 }
 
 # Public verification token for https://netcloak.app/ from the Site Verification API.
