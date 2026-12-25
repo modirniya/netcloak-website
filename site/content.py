@@ -3,7 +3,7 @@
 build.py turns this into HTML. Edit here, never the generated files.
 
 The site is about NetCloak Monitor, an Android app on Google Play, and it keeps the closing
-notice and the pages of NetCloak VPN, which closes in early January 2027.
+notice of NetCloak VPN, which closed on January 8, 2027.
 
 Copy rules for NetCloak Monitor: facts only. Say "Available on Google Play" (AVAILABILITY) and
 link the listing (MONITOR_PLAY_URL). Never "antivirus", "cleaner", "booster", "fix battery" or
@@ -51,13 +51,12 @@ VPN_LAST_DAY = "Thursday, January 7, 2027"
 # VPN_CLOSE_DATE without the weekday, for the past-tense sentences.
 VPN_CLOSED_ON = "January 8, 2027"
 
-# False while NetCloak VPN still runs. On or just after VPN_CLOSE_DATE, set it to True, build
-# and push: every sentence that says the VPN "closes in early January 2027", the /vpn/ share
-# card included, then reads in the past tense. README, "Flipping the VPN switch", has the steps.
+# True since NetCloak VPN closed. It was False while the VPN ran, when every sentence said the VPN
+# "closes in early January 2027"; now they read in the past tense, the /vpn/ share card included.
 #
 # The past-tense wording (the second text of every vpn_text() call here and in build.py) was
 # approved on 2026-12-16. The same switch retires four VPN pages: see VPN_RETIRED.
-VPN_CLOSED = False
+VPN_CLOSED = True
 
 # A preview build of the closed state (build.py --preview-closed=DIR) sets this variable. It
 # never applies to a build of the repository itself; build.py refuses that.
