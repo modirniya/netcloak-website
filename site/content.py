@@ -172,7 +172,8 @@ READS = {
          "Wi-Fi and mobile, in two-hour slices, split into what moved while the app was open "
          "and what moved in the background."),
         ("Battery readings",
-         "Level, temperature and charging state, taken whenever Android lets the app run. "
+         "Level, temperature, charging state and the other battery and heat readings the phone "
+         "reports, taken whenever Android lets the app run. "
          "The app shows how many hours of the last day it could check in."),
     ],
 }
